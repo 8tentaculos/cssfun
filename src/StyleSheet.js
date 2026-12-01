@@ -47,8 +47,9 @@ const validAttributeNameRegex = /^[^\s"'>/=\u0000-\u001F\u007F-\u009F]+$/;
 /**
  * Escape a value so it can be interpolated inside a double quoted HTML attribute.
  * Escapes what the HTML serializer escapes in an attribute value, so the result matches
- * what the DOM produces for the same value: the quote, which would end the value, and
- * `&`, so the original text survives parsing.
+ * what the DOM produces for the same value: the quote, which would end the value, `&`, so
+ * the original text survives parsing, and `<` and `>`, so markup re-parsed in another
+ * context can't read the value as a tag.
  * @param {*} value Value to be escaped.
  * @return {string} The escaped value.
  * @private
@@ -56,6 +57,8 @@ const validAttributeNameRegex = /^[^\s"'>/=\u0000-\u001F\u007F-\u009F]+$/;
 const escapeAttributeValue = value => String(value)
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
     .replace(/\u00A0/g, '&nbsp;');
 
 /**

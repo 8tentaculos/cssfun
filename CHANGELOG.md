@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`toString()` escapes `<` and `>` in attribute values**, as `&lt;` and `&gt;`. The HTML serializer now escapes them in attributes, so the `<style>` tags rendered on the server match the ones the DOM produces again.
 - **The default CDN file runs in the browser again**: `https://cdn.jsdelivr.net/npm/cssfun` served the CommonJS entry and `https://unpkg.com/cssfun` the ES module entry, neither of which loads in a browser. The `jsdelivr` and `unpkg` fields now point both to `dist/cssfun.umd.min.js`.
 - **The CSP guide passed a `StyleSheet` subclass to `createTheme`**: `options.createStyleSheet` is called without `new`, so the example threw. It now passes a `css` helper built on the subclass. The guide also set the nonce on the prototype before rendering, which an async render lets a concurrent request overwrite: it now sets it right before `StyleSheet.toString()`, or reads it from the request context.
 

@@ -478,6 +478,7 @@ class StyleSheet {
      * doesn't attach those instances in the browser.
      * Each instance is listed by its uid in the `data-<prefix>-uids` attribute of its own prefix, the
      * one its check looks for, so there is one attribute per prefix, holding uids separated by spaces.
+     * Attribute names that are not legal are dropped, as by `toString`. Values are not escaped.
      * Reads the registry of the class it is called on, so it must not be detached from it. Call it
      * together with `toCSS`, with no `await` in between, so both cover the same instances.
      * @returns {Object} The attributes object.
@@ -486,6 +487,7 @@ class StyleSheet {
     static getLinkAttributes() {
         return this.registry.reduce((acc, { prefix, uid }) => {
             const key = `data-${prefix}-uids`;
+            if (!validAttributeNameRegex.test(key)) return acc;
             acc[key] = acc[key] ? `${acc[key]} ${uid}` : uid;
             return acc;
         }, {});

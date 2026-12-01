@@ -689,6 +689,13 @@ describe('cssfun', () => {
                 });
             });
 
+            it('must drop the link attributes whose name is not legal', () => {
+                const instance = new StyleSheet({ root : { color : 'red' } }).attach();
+                // `attach` is not called: its check builds a selector from the prefix.
+                StyleSheet.registry.push(new StyleSheet({ root : { color : 'blue' } }, { prefix : 'x"><script' }));
+                expect(StyleSheet.getLinkAttributes()).to.deep.equal({ 'data-fun-uids' : instance.uid });
+            });
+
             it('must read the registry of the class it is called on', () => {
                 class SubStyleSheet extends StyleSheet {}
                 SubStyleSheet.prefix = 'sub';

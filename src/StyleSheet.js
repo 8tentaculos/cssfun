@@ -380,14 +380,17 @@ class StyleSheet {
 
     /**
      * Check if the StyleSheet should be added to the DOM.
-     * By default, it returns true if running in a browser environment and no style element
-     * with the same `data-<prefix>-uid` attribute exists in the DOM.
+     * By default, it returns true if running in a browser environment, no style element
+     * with the same `data-<prefix>-uid` attribute exists in the DOM, and no link element
+     * lists its uid in a `data-<prefix>-uids` attribute (see `StyleSheet.getLinkAttributes`).
      * This prevents duplicate style elements and ensures proper behavior for server-side rendering.
      * May be overridden by `options.shouldAttachToDOM`.
      * @returns {boolean} True if the StyleSheet should be added to the DOM, false otherwise.
      */
     shouldAttachToDOM() {
-        return typeof document !== 'undefined' && !document.querySelector(`style[data-${this.prefix}-uid="${this.uid}"]`);
+        if (typeof document === 'undefined') return false;
+        const { prefix, uid } = this;
+        return !document.querySelector(`style[data-${prefix}-uid="${uid}"], link[data-${prefix}-uids~="${uid}"]`);
     }
 
     /**
@@ -467,6 +470,25 @@ class StyleSheet {
      */
     static toCSS() {
         return this.registry.map(instance => instance.render()).join('');
+    }
+
+    /**
+     * Get the attributes that declare the instances in the registry as part of a linked stylesheet.
+     * Set them on the `<link>` of a stylesheet holding the output of `toCSS`, and `shouldAttachToDOM`
+     * doesn't attach those instances in the browser.
+     * Each instance is listed by its uid in the `data-<prefix>-uids` attribute of its own prefix, the
+     * one its check looks for, so there is one attribute per prefix, holding uids separated by spaces.
+     * Reads the registry of the class it is called on, so it must not be detached from it. Call it
+     * together with `toCSS`, with no `await` in between, so both cover the same instances.
+     * @returns {Object} The attributes object.
+     * @static
+     */
+    static getLinkAttributes() {
+        return this.registry.reduce((acc, { prefix, uid }) => {
+            const key = `data-${prefix}-uids`;
+            acc[key] = acc[key] ? `${acc[key]} ${uid}` : uid;
+            return acc;
+        }, {});
     }
 
     /**
@@ -550,8 +572,8 @@ StyleSheet.indent = '    ';
 /**
  * @static
  * @property {Array} registry - The registry array. `attach` adds an instance to the registry
- * of its own class, and the static `toString`, `toCSS` and `destroy` read the registry of the
- * class they are called on. A subclass shares this array unless it declares its own.
+ * of its own class, and the static `toString`, `toCSS`, `getLinkAttributes` and `destroy` read
+ * the registry of the class they are called on. A subclass shares this array unless it declares its own.
  */
 StyleSheet.registry = [];
 

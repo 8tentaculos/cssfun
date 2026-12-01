@@ -56,8 +56,9 @@ app.get('*', (req, res) => {
 
 Class names are hashed from the content of the styles, so the browser generates the same ones as 
 the server. When `css()` runs in the browser, it finds the server-rendered `<style data-fun-uid="…">` 
-tag of its StyleSheet and doesn't insert it again. A StyleSheet whose tag isn't in the page is 
-attached as a new `<style>` tag at the end of the `<head>`.
+tag of its StyleSheet, or a [linked stylesheet](#linking-a-stylesheet) that holds it, and doesn't 
+insert it again. A StyleSheet that isn't in the page is attached as a new `<style>` tag at the end 
+of the `<head>`.
 
 ## What `StyleSheet.toString()` renders
 
@@ -351,3 +352,102 @@ const styles = StyleSheet.toString();
 // Plain CSS
 const cssText = StyleSheet.toCSS();
 ```
+
+## Linking a stylesheet
+
+Instead of embedding the styles in every page, write them to a CSS file the browser can cache, and 
+link it. `StyleSheet.getLinkAttributes()` returns the attributes that list the registered 
+StyleSheets, `data-fun-uids`. Set them on the `<link>`, and the browser doesn't attach the 
+StyleSheets they list:
+
+```javascript
+StyleSheet.getLinkAttributes();
+// → { 'data-fun-uids' : '4slwei 14cqp70 …' }
+```
+
+Take the CSS, the attribute and the StyleSheets they cover together, with no `await` in between, so 
+all three describe the same registry. Do it once, after importing every module that calls `css()`, 
+as in [rendering the same styles for every page](#rendering-the-same-styles-for-every-page). Derive 
+the file name from the CSS, so a new version gets a new URL:
+
+```javascript
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import { StyleSheet } from 'cssfun';
+
+const linked = StyleSheet.registry.slice();
+const cssText = StyleSheet.toCSS();
+const linkAttributes = StyleSheet.getLinkAttributes();
+
+const hash = crypto.createHash('sha256').update(cssText).digest('hex').slice(0, 16);
+const href = `/assets/styles-${hash}.css`;
+await fs.writeFile(`dist${href}`, cssText);
+```
+
+Render the `<link>` in every page, followed by the StyleSheets registered after the file was written, 
+for example by a module that a page loads on demand. The browser attaches nothing for the linked ones:
+
+```javascript
+const attributesHtml = Object.entries(linkAttributes)
+    .map(([key, value]) => ` ${key}="${value}"`).join('');
+
+const styles = `<link rel="stylesheet" href="${href}"${attributesHtml}>` +
+    StyleSheet.registry.filter((instance) => !linked.includes(instance)).join('');
+```
+
+The link must not list a StyleSheet that its file doesn't hold. If the file is missing or older than 
+the attribute, the StyleSheets it lists stay unstyled, since the browser doesn't attach them. A 
+StyleSheet that the file holds but the link doesn't list is only attached again.
+
+### Serving the file from the server
+
+Without a build step, the server can compute the file when it starts and serve it from a route. 
+Since its URL changes with its content, it can be cached for good:
+
+```javascript
+app.get(href, (req, res) => {
+    res.type('css').set('Cache-Control', 'public, max-age=31536000, immutable').send(cssText);
+});
+```
+
+When several processes serve the app, each one computes its own file, and a request for the CSS can 
+reach a process other than the one that rendered the page. Import the same modules in every process 
+before taking the CSS, so they all compute the same file and the same URL.
+
+### Several files
+
+A subclass that [declares its own registry](./extending.md) has its own `getLinkAttributes()` and 
+`toCSS()`, so its StyleSheets can go to another file, or stay inline. For example, shared styles 
+linked and the theme of each tenant rendered inline, kept out of the shared file by their own 
+registry:
+
+```javascript
+class ThemeStyleSheet extends StyleSheet {
+    static registry = [];
+}
+
+const createStyleSheet = (styles, options) => new ThemeStyleSheet(styles, options).attach();
+const themes = {
+    acme : createTheme(acmeThemes, { createStyleSheet }),
+    globex : createTheme(globexThemes, { createStyleSheet })
+};
+
+// …in every page, the shared styles linked as above, then the theme of the tenant
+const styles = linkedStyles + themes[tenant].toString();
+```
+
+A StyleSheet with another `prefix` is listed in the attribute of its prefix, `data-<prefix>-uids`, 
+so one link can hold StyleSheets with several prefixes.
+
+### Order
+
+The StyleSheets in the file keep the order of the registry, and those attached in the browser go 
+at the end of the `<head>`, after the `<link>`. When the file and the code don't match, for example 
+during a deployment, the StyleSheets whose styles changed are attached after the linked ones, and 
+their rules may [win over rules](#order-between-stylesheets) that came after them. Cascade layers 
+keep the order whatever the order of the tags.
+
+### CSP
+
+A `<link>` is allowed by its URL, for example by `style-src 'self'` for a file on the same origin. 
+With a policy that allows styles only by nonce, render the nonce of the response on the `<link>` too.

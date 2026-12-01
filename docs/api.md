@@ -18,6 +18,7 @@
         * [.debug](#stylesheet_debug)
         * [.toString()](#stylesheet_tostring) ⇒ <code>string</code>
         * [.toCSS()](#stylesheet_tocss) ⇒ <code>string</code>
+        * [.getLinkAttributes()](#stylesheet_getlinkattributes) ⇒ <code>Object</code>
         * [.destroy()](#stylesheet_destroy)
 
 ## Functions
@@ -59,6 +60,7 @@
         * [.debug](#stylesheet_debug)
         * [.toString()](#stylesheet_tostring) ⇒ <code>string</code>
         * [.toCSS()](#stylesheet_tocss) ⇒ <code>string</code>
+        * [.getLinkAttributes()](#stylesheet_getlinkattributes) ⇒ <code>Object</code>
         * [.destroy()](#stylesheet_destroy)
 
 <a name="new_stylesheet_new" id="new_stylesheet_new" class="anchor"></a>
@@ -162,8 +164,9 @@ applies the equivalent rules on its own.
 <a name="stylesheet__shouldattachtodom" id="stylesheet__shouldattachtodom" class="anchor"></a>
 ### styleSheet.shouldAttachToDOM() ⇒ <code>boolean</code>
 Check if the StyleSheet should be added to the DOM.
-By default, it returns true if running in a browser environment and no style element
-with the same `data-<prefix>-uid` attribute exists in the DOM.
+By default, it returns true if running in a browser environment, no style element
+with the same `data-<prefix>-uid` attribute exists in the DOM, and no link element
+lists its uid in a `data-<prefix>-uids` attribute (see `StyleSheet.getLinkAttributes`).
 This prevents duplicate style elements and ensures proper behavior for server-side rendering.
 May be overridden by `options.shouldAttachToDOM`.
 
@@ -210,7 +213,7 @@ from the DOM, if it's present.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| registry | <code>Array</code> | The registry array. `attach` adds an instance to the registry of its own class, and the static `toString`, `toCSS` and `destroy` read the registry of the class they are called on. A subclass shares this array unless it declares its own. |
+| registry | <code>Array</code> | The registry array. `attach` adds an instance to the registry of its own class, and the static `toString`, `toCSS`, `getLinkAttributes` and `destroy` read the registry of the class they are called on. A subclass shares this array unless it declares its own. |
 
 <a name="stylesheet_debug" id="stylesheet_debug" class="anchor"></a>
 ### StyleSheet.debug
@@ -240,6 +243,18 @@ Can be used to generate an external CSS file.
 
 **Kind**: static method of [<code>StyleSheet</code>](#StyleSheet)  
 **Returns**: <code>string</code> - All instances in the registry rendered as CSS string.  
+<a name="stylesheet_getlinkattributes" id="stylesheet_getlinkattributes" class="anchor"></a>
+### StyleSheet.getLinkAttributes() ⇒ <code>Object</code>
+Get the attributes that declare the instances in the registry as part of a linked stylesheet.
+Set them on the `<link>` of a stylesheet holding the output of `toCSS`, and `shouldAttachToDOM`
+doesn't attach those instances in the browser.
+Each instance is listed by its uid in the `data-<prefix>-uids` attribute of its own prefix, the
+one its check looks for, so there is one attribute per prefix, holding uids separated by spaces.
+Reads the registry of the class it is called on, so it must not be detached from it. Call it
+together with `toCSS`, with no `await` in between, so both cover the same instances.
+
+**Kind**: static method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: <code>Object</code> - The attributes object.  
 <a name="stylesheet_destroy" id="stylesheet_destroy" class="anchor"></a>
 ### StyleSheet.destroy()
 Destroy all instances in the registry and remove them from

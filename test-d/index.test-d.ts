@@ -200,15 +200,19 @@ expectType<boolean>(StyleSheet.debug);
 expectType<StyleSheet<any>[]>(StyleSheet.registry);
 expectType<string>(StyleSheet.toCSS());
 expectType<string>(StyleSheet.toString());
+expectType<Record<string, string>>(StyleSheet.getLinkAttributes());
 
 // a subclass may declare its own registry; the static methods read it through `this`
 class RegistryStyleSheet extends StyleSheet {
     static registry: StyleSheet<any>[] = [];
 }
 expectType<string>(RegistryStyleSheet.toCSS());
+expectType<Record<string, string>>(RegistryStyleSheet.getLinkAttributes());
 RegistryStyleSheet.destroy();
 const { toCSS : detachedToCSS } = StyleSheet;
 expectError(detachedToCSS());
+const { getLinkAttributes : detachedGetLinkAttributes } = StyleSheet;
+expectError(detachedGetLinkAttributes());
 
 // static setters
 StyleSheet.prefix = 'myapp';

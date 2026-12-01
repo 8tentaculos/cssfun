@@ -119,6 +119,30 @@ const cssText = StyleSheet.toCSS();
 
 Both render what is registered when they are called: import every module that calls `css()` first, including the ones loaded on demand.
 
+## Linking a Stylesheet
+
+Write `toCSS()` to a file and link it with the attributes `StyleSheet.getLinkAttributes()` returns (`data-<prefix>-uids`, the uids of the registered StyleSheets for each prefix). The browser doesn't attach the StyleSheets a link lists.
+
+```js
+// ✅ Once, after importing every module; no await between the three reads
+const linked = StyleSheet.registry.slice();
+const cssText = StyleSheet.toCSS();
+const linkAttributes = StyleSheet.getLinkAttributes();
+const href = `/assets/styles-${hash(cssText)}.css`;
+
+// ✅ Every page: the link, then the StyleSheets registered after it
+const attributesHtml = Object.entries(linkAttributes).map(([key, value]) => ` ${key}="${value}"`).join('');
+const styles = `<link rel="stylesheet" href="${href}"${attributesHtml}>` +
+    StyleSheet.registry.filter((instance) => !linked.includes(instance)).join('');
+```
+
+A subclass with its own `registry` has its own `toCSS()` and `getLinkAttributes()`, e.g. shared styles linked and a per-tenant theme inline through its `toString()`.
+
+- ❌ A link listing a StyleSheet its file doesn't hold (missing or stale file): it stays unstyled
+- ❌ `await` between `toCSS()` and `getLinkAttributes()`: they may cover different StyleSheets
+- ❌ Processes that import different modules before taking the CSS: each serves another file under another URL
+
 **Related API:**
 - [`StyleSheet.toString()`](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.0-alpha.1/docs/api.md#stylesheet_tostring) - Renders all registered instances as `<style>` tags
 - [`StyleSheet.toCSS()`](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.0-alpha.1/docs/api.md#stylesheet_tocss) - Renders all registered instances as CSS
+- [`StyleSheet.getLinkAttributes()`](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.0-alpha.1/docs/api.md#stylesheet_getlinkattributes) - Attributes that list the registered instances on a `<link>`

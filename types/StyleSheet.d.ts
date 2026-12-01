@@ -201,7 +201,8 @@ declare class StyleSheet<S extends Styles = Styles> {
     /** Render the StyleSheet as a `<style>` element string. Used for server-side rendering. */
     toString(): string;
     /**
-     * Check if the StyleSheet should be added to the DOM.
+     * Check if the StyleSheet should be added to the DOM: by default, in a browser when no
+     * `<style>` tag has its `data-<prefix>-uid` and no `<link>` lists it in `data-<prefix>-uids`.
      * May be overridden by `options.shouldAttachToDOM`.
      */
     shouldAttachToDOM(): boolean;
@@ -220,8 +221,8 @@ declare class StyleSheet<S extends Styles = Styles> {
     static indent: string;
     /**
      * The registry array. `attach` adds an instance to the registry of its own class, and the
-     * static `toString`, `toCSS` and `destroy` read the registry of the class they are called
-     * on. A subclass shares this array unless it declares its own.
+     * static `toString`, `toCSS`, `getLinkAttributes` and `destroy` read the registry of the
+     * class they are called on. A subclass shares this array unless it declares its own.
      */
     static registry: StyleSheet<any>[];
     /** If true, the styles will be formatted with indentation and new lines. */
@@ -254,6 +255,14 @@ declare class StyleSheet<S extends Styles = Styles> {
      * Reads the registry of the class it is called on, so it must not be detached from it.
      */
     static toCSS(this: RegistryOwner): string;
+    /**
+     * Get the attributes that declare the instances in the registry as part of a linked
+     * stylesheet: one `data-<prefix>-uids` per prefix, holding the uids of the instances with
+     * that prefix. Set them on the `<link>` of a stylesheet holding the output of `toCSS`,
+     * called with no `await` in between.
+     * Reads the registry of the class it is called on, so it must not be detached from it.
+     */
+    static getLinkAttributes(this: RegistryOwner): Record<string, string>;
     /**
      * Destroy all instances in the registry and remove them from the DOM.
      * Reads the registry of the class it is called on, so it must not be detached from it.

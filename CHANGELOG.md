@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Linked stylesheets**: the browser no longer attaches a StyleSheet that a `<link>` lists in its `data-<prefix>-uids` attribute, so the output of `StyleSheet.toCSS()` can be served as a file without being attached again as `<style>` tags. `StyleSheet.getLinkAttributes()` returns those attributes for the registered StyleSheets, one per prefix. The SSR guide covers writing the file at build time, serving it from the server, and linking some StyleSheets while rendering others inline.
 - **ES module bundles**: `dist/cssfun.esm.js` (development) and `dist/cssfun.esm.min.js` (production) are single files that run natively in the browser, for example through an import map.
 - **Agent skill**: the reference for AI agents moved from `docs/AGENTS.md` to `skills/cssfun/SKILL.md`, an [Agent Skill](https://agentskills.io) shipped in the package. Install it with `npx skills add 8tentaculos/cssfun` or copy it from `node_modules/cssfun/skills/cssfun`.
 - **Code splitting and CSP in the SSR guide**: what `StyleSheet.toString()` renders when modules load on demand, rendering the same styles for every page, the order of `<style>` tags and `@layer`, and setting a CSP nonce in the browser, which attaches the StyleSheets of modules loaded after the page.

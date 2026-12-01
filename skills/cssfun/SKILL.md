@@ -12,7 +12,7 @@ Compact reference for styling with CSSFUN: core API, style syntax, themes and be
 
 Read these when the task needs them:
 
-- [references/ssr.md](references/ssr.md) — rendering styles on the server, code splitting and Content Security Policy nonces.
+- [references/ssr.md](references/ssr.md) — rendering styles on the server, linking them as a CSS file, code splitting and Content Security Policy nonces.
 - [references/advanced.md](references/advanced.md) — using `StyleSheet` directly, options such as `prefix` and `attributes`, and custom renderers.
 - [references/typescript.md](references/typescript.md) — inferred `classes`, CSS property autocomplete and exported types.
 

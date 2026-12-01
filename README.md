@@ -23,6 +23,7 @@ Write modular **CSS** within your **JavaScript** code with built-in **themes** a
 - **Near-zero runtime**  
   Styles are generated once, when the module is initialized, rather than during component rendering.
   Components only read class names, which are plain strings, so rendering carries no styling cost.
+  With a linked CSS file, the browser only computes the class names: no CSS is built or injected.
 
 - **Component-scoped styles**  
   Styles live in the same file as the component that uses them. Each class gets a unique generated
@@ -35,7 +36,9 @@ Write modular **CSS** within your **JavaScript** code with built-in **themes** a
 
 - **Server-side rendering (SSR) support**  
   [`StyleSheet.toString()`](/docs/ssr.md) renders every stylesheet as `<style>` tags for
-  the server response. In the browser, stylesheets already in the page are not injected again.
+  the server response, or [`StyleSheet.toCSS()`](/docs/ssr.md#linking-a-stylesheet) writes them to
+  a CSS file the page links. In the browser, stylesheets already in the page, inline or linked, are
+  not injected again.
 
 - **Built-in theme management**  
   [`createTheme`](/docs/themes.md) turns light and dark values into [CSS variables](https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties)

@@ -23,7 +23,7 @@ const styles = sheet.toString();
 sheet.attach();
 ```
 
-`attach()` also adds the instance to the registry that the static `StyleSheet.toString()` and `StyleSheet.toCSS()` render, so an instance that is never attached is left out of them.
+`attach()` also adds the instance to the registry that the static `StyleSheet.toString()`, `StyleSheet.toCSS()` and `StyleSheet.getLinkAttributes()` read, so an instance that is never attached is left out of them.
 
 ## Options
 

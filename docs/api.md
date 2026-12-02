@@ -1,27 +1,30 @@
 ## Classes
 
-<dl>
-<dt><a href="#stylesheet">StyleSheet</a></dt>
-<dd></dd>
-</dl>
+* [StyleSheet](#stylesheet)
+    * [new StyleSheet(styles, [options])](#new_stylesheet_new)
+    * _instance_
+        * [.preinitialize(styles, [options])](#stylesheet__preinitialize) ⇒ <code>void</code>
+        * [.generateUid()](#stylesheet__generateuid) ⇒ <code>string</code>
+        * [.generateClassName(className, index)](#stylesheet__generateclassname) ⇒ <code>string</code>
+        * [.render()](#stylesheet__render) ⇒ <code>string</code>
+        * [.toString()](#stylesheet__tostring) ⇒ <code>string</code>
+        * [.shouldAttachToDOM()](#stylesheet__shouldattachtodom) ⇒ <code>boolean</code>
+        * [.attach()](#stylesheet__attach) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+        * [.destroy()](#stylesheet__destroy) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+    * _static_
+        * [.prefix](#stylesheet_prefix)
+        * [.indent](#stylesheet_indent)
+        * [.registry](#stylesheet_registry)
+        * [.debug](#stylesheet_debug)
+        * [.toString()](#stylesheet_tostring) ⇒ <code>string</code>
+        * [.toCSS()](#stylesheet_tocss) ⇒ <code>string</code>
+        * [.getLinkAttributes()](#stylesheet_getlinkattributes) ⇒ <code>Object</code>
+        * [.destroy()](#stylesheet_destroy)
 
 ## Functions
 
-<dl>
-<dt><a href="#createtheme">createTheme(themes, [options])</a> ⇒ <code><a href="#StyleSheet">StyleSheet</a></code></dt>
-<dd><p>The <code>createTheme</code> function generates a theme StyleSheet instance with CSS variables 
-based on the provided themes and options. It supports multiple color schemes, 
-including <code>light</code>, <code>dark</code>, <code>light dark</code>, and <code>normal</code>. </p>
-<p>The <code>themes</code> object defines the styles for these color schemes. Each key in the object 
-corresponds to a color scheme (<code>light</code>, <code>dark</code>, <code>normal</code>), and its value is an object 
-containing key-value pairs that will be converted into CSS variables. Nested keys are 
-concatenated with <code>-</code> to form the variable name. For example, <code>{ light : { colors : { primary : &#39;blue&#39; } } }</code> 
-generates <code>--fun-colors-primary : blue</code>.</p>
-</dd>
-<dt><a href="#css">css(styles, [options])</a> ⇒ <code><a href="#StyleSheet">StyleSheet</a></code></dt>
-<dd><p>Creates and attaches a new StyleSheet instance to the DOM.</p>
-</dd>
-</dl>
+* [createTheme(themes, [options])](#createtheme) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+* [css(styles, [options])](#css) ⇒ [<code>StyleSheet</code>](#StyleSheet)
 
 <a name="stylesheet" id="stylesheet" class="anchor"></a>
 ## StyleSheet
@@ -34,7 +37,7 @@ generates <code>--fun-colors-primary : blue</code>.</p>
 | styles | <code>Object</code> | The original styles object provided to the instance. |
 | uid | <code>string</code> | Unique identifier for the StyleSheet instance, generated using `this.generateUid`. |
 | prefix | <code>string</code> | Prefix for generating unique identifiers and data attributes. Taken from the options, from the subclass, or from the static `prefix` of the instance's class. |
-| [attributes] | <code>Object</code> \| <code>function</code> | Optional attributes to be added to the `<style>` element. May be `undefined`, an object, or a function returning one, resolved by `getDecoratedAttributes` every time the attributes are read. |
+| [attributes] | <code>Object</code> \| <code>function</code> | Optional attributes to be added to the `<style>` element. May be `undefined`, an object, or a function returning one, resolved by `getDecoratedAttributes` every time the attributes are read. Attributes whose value is `undefined` or `null` are left out. |
 | renderers | <code>Array</code> \| <code>function</code> | Renderer functions or method names used to process the styles object, or a function returning them. Resolved by `render` on every call. |
 | el | <code>HTMLElement</code> | Reference to the `<style>` element in the DOM. Created when the instance is attached to the DOM. |
 
@@ -57,6 +60,7 @@ generates <code>--fun-colors-primary : blue</code>.</p>
         * [.debug](#stylesheet_debug)
         * [.toString()](#stylesheet_tostring) ⇒ <code>string</code>
         * [.toCSS()](#stylesheet_tocss) ⇒ <code>string</code>
+        * [.getLinkAttributes()](#stylesheet_getlinkattributes) ⇒ <code>Object</code>
         * [.destroy()](#stylesheet_destroy)
 
 <a name="new_stylesheet_new" id="new_stylesheet_new" class="anchor"></a>
@@ -69,12 +73,12 @@ rendered as a string for server-side rendering.
 
 | Param | Type | Default | Description |
 | --- | --- | --- | --- |
-| styles | <code>Object</code> |  | The styles object. This is an object where keys represent  CSS selectors and values are style objects. An at-rule key may also hold a statement prelude string, rendered as `@rule prelude;`; an array value emits one statement per element, so a name can repeat (e.g. several `@import` rules) and properties can carry fallback values. The styles object is processed through the renderers to generate the final CSS string. It is stored in the instance as `this.styles`. |
+| styles | <code>Object</code> |  | The styles object. Keys are class names, selectors or at-rules, and values are style objects holding CSS properties and nested rules. An at-rule key may also hold a statement prelude string, rendered as `@rule prelude;`; an array value emits one statement per element, so a name can repeat (e.g. several `@import` rules) and properties can carry fallback values. The styles object is processed through the renderers to generate the final CSS string. It is stored in the instance as `this.styles`. |
 | [options] | <code>Object</code> | <code>{}</code> | Configuration options. The following options are assigned to the instance (`this`): `prefix`, `generateUid`, `generateClassName`, `shouldAttachToDOM`, `attributes`, `renderers`. |
 | [options.prefix] | <code>string</code> |  | Prefix for generating unique identifiers and data attributes. Defaults to the static `prefix` of the instance's class. |
 | [options.generateUid] | <code>function</code> |  | Custom function to generate the unique identifier. |
 | [options.generateClassName] | <code>function</code> |  | Custom function to generate unique class names. |
-| [options.attributes] | <code>Object</code> \| <code>function</code> |  | Attributes to be added to the `<style>` element. May be a function returning the attributes object, resolved every time the attributes are read. |
+| [options.attributes] | <code>Object</code> \| <code>function</code> |  | Attributes to be added to the `<style>` element. May be a function returning the attributes object, resolved every time the attributes are read: by `toString` and, in the browser, by `attach` when it creates the element. Attributes whose value is `undefined` or `null` are left out. |
 | [options.renderers] | <code>Array</code> \| <code>function</code> | <code>[&#x27;parseStyles&#x27;, &#x27;renderStyles&#x27;]</code> | Array of renderer functions or method names, or a function returning such an array. Resolved by `render` on every call and applied in order, each renderer receiving the previous one's output. Renderers are called with the instance as `this`. |
 | [options.shouldAttachToDOM] | <code>function</code> |  | Custom function to determine whether the StyleSheet should be added to the DOM. |
 
@@ -160,8 +164,9 @@ applies the equivalent rules on its own.
 <a name="stylesheet__shouldattachtodom" id="stylesheet__shouldattachtodom" class="anchor"></a>
 ### styleSheet.shouldAttachToDOM() ⇒ <code>boolean</code>
 Check if the StyleSheet should be added to the DOM.
-By default, it returns true if running in a browser environment and no style element
-with the same `data-fun-uid` attribute exists in the DOM.
+By default, it returns true if running in a browser environment, no style element
+with the same `data-<prefix>-uid` attribute exists in the DOM, and no link element
+lists its uid in a `data-<prefix>-uids` attribute (see `StyleSheet.getLinkAttributes`).
 This prevents duplicate style elements and ensures proper behavior for server-side rendering.
 May be overridden by `options.shouldAttachToDOM`.
 
@@ -208,7 +213,7 @@ from the DOM, if it's present.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| registry | <code>Array</code> | The registry array. `attach` adds an instance to the registry of its own class, and the static `toString`, `toCSS` and `destroy` read the registry of the class they are called on. A subclass shares this array unless it declares its own. |
+| registry | <code>Array</code> | The registry array. `attach` adds an instance to the registry of its own class, and the static `toString`, `toCSS`, `getLinkAttributes` and `destroy` read the registry of the class they are called on. A subclass shares this array unless it declares its own. |
 
 <a name="stylesheet_debug" id="stylesheet_debug" class="anchor"></a>
 ### StyleSheet.debug
@@ -224,6 +229,8 @@ from the DOM, if it's present.
 ### StyleSheet.toString() ⇒ <code>string</code>
 Render all instances in the registry as a string, including the style tags.
 Reads the registry of the class it is called on, so it must not be detached from it.
+The registry keeps every instance attached so far, so on a server it also holds the instances of
+modules that earlier requests imported.
 Can be used to insert style tags in an HTML template for server-side rendering.
 
 **Kind**: static method of [<code>StyleSheet</code>](#StyleSheet)  
@@ -236,6 +243,19 @@ Can be used to generate an external CSS file.
 
 **Kind**: static method of [<code>StyleSheet</code>](#StyleSheet)  
 **Returns**: <code>string</code> - All instances in the registry rendered as CSS string.  
+<a name="stylesheet_getlinkattributes" id="stylesheet_getlinkattributes" class="anchor"></a>
+### StyleSheet.getLinkAttributes() ⇒ <code>Object</code>
+Get the attributes that declare the instances in the registry as part of a linked stylesheet.
+Set them on the `<link>` of a stylesheet holding the output of `toCSS`, and `shouldAttachToDOM`
+doesn't attach those instances in the browser.
+Each instance is listed by its uid in the `data-<prefix>-uids` attribute of its own prefix, the
+one its check looks for, so there is one attribute per prefix, holding uids separated by spaces.
+Attribute names that are not legal are dropped, as by `toString`. Values are not escaped.
+Reads the registry of the class it is called on, so it must not be detached from it. Call it
+together with `toCSS`, with no `await` in between, so both cover the same instances.
+
+**Kind**: static method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: <code>Object</code> - The attributes object.  
 <a name="stylesheet_destroy" id="stylesheet_destroy" class="anchor"></a>
 ### StyleSheet.destroy()
 Destroy all instances in the registry and remove them from
@@ -312,7 +332,7 @@ class name selectors to their generated unique class name.
 
 | Param | Type | Description |
 | --- | --- | --- |
-| styles | <code>Object</code> | An object containing CSS rules. Keys represent selectors, and values represent style objects. An at-rule key may also hold a statement prelude string, rendered as `@rule prelude;`; an array value emits one statement per element, so a name can repeat (e.g. several `@import` rules) and properties can carry fallback values. |
+| styles | <code>Object</code> | An object containing CSS rules. Keys are class names, selectors or at-rules, and values are style objects holding CSS properties and nested rules. An at-rule key may also hold a statement prelude string, rendered as `@rule prelude;`; an array value emits one statement per element, so a name can repeat (e.g. several `@import` rules) and properties can carry fallback values. |
 | [options] | <code>Object</code> | Optional configuration for the StyleSheet instance. Includes options like `prefix`, `renderers`, and more. |
 
 **Example**  

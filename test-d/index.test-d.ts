@@ -1,5 +1,5 @@
 import { expectType, expectError, expectAssignable } from 'tsd';
-import { css, StyleSheet, createTheme } from '../types/index';
+import { css, StyleSheet, createTheme } from '../types/index.js';
 import type { CSSValue, CSSProperties, StyleRule, Styles, StyleSheetOptions, RendererFn, Resolvable, ThemeVars, ThemeDefinition, CreateThemeOptions } from '../types/index.js';
 
 /*
@@ -200,15 +200,19 @@ expectType<boolean>(StyleSheet.debug);
 expectType<StyleSheet<any>[]>(StyleSheet.registry);
 expectType<string>(StyleSheet.toCSS());
 expectType<string>(StyleSheet.toString());
+expectType<Record<string, string>>(StyleSheet.getLinkAttributes());
 
 // a subclass may declare its own registry; the static methods read it through `this`
 class RegistryStyleSheet extends StyleSheet {
     static registry: StyleSheet<any>[] = [];
 }
 expectType<string>(RegistryStyleSheet.toCSS());
+expectType<Record<string, string>>(RegistryStyleSheet.getLinkAttributes());
 RegistryStyleSheet.destroy();
 const { toCSS : detachedToCSS } = StyleSheet;
 expectError(detachedToCSS());
+const { getLinkAttributes : detachedGetLinkAttributes } = StyleSheet;
+expectError(detachedGetLinkAttributes());
 
 // static setters
 StyleSheet.prefix = 'myapp';
@@ -374,6 +378,17 @@ CustomStyleSheet.prototype.attributes = { nonce : 'abc' };
 // as in the options
 css({ root : {} }, { attributes : { nonce : 'abc' }, prefix : 'app' });
 css({ root : {} }, { attributes : () => ({ nonce : getRequestNonce() }), prefix : 'app' });
+
+// a value that may be missing: undefined and null attributes are left out at runtime
+declare const findNonce : () => string | undefined;
+StyleSheet.prototype.attributes = () => ({ nonce : findNonce() });
+StyleSheet.prototype.attributes = { nonce : findNonce(), id : null };
+css({ root : {} }, { attributes : () => ({ nonce : findNonce() }) });
+class OptionalNonceStyleSheet extends StyleSheet {
+    get attributes() { return { nonce : findNonce() }; }
+}
+new OptionalNonceStyleSheet({ root : {} });
+expectError(css({ root : {} }, { attributes : { nonce : 1 } }));
 
 /*
  * createTheme: custom createStyleSheet may return a StyleSheet subclass

@@ -272,6 +272,38 @@ describe('cssfun', () => {
             expect(instance.toString()).to.include('id="second"');
         });
 
+        it('must leave out attributes whose value is undefined or null', () => {
+            const instance = css({ root : { color : 'red' } }, {
+                attributes : { nonce : undefined, id : null, title : 'kept' }
+            });
+            expect(instance.toString()).to.be.equal(
+                `<style title="kept" data-fun-uid="${instance.uid}">.${instance.prefix[0]}-${instance.uid}-1{color:red;}</style>`
+            );
+            expect(instance.el.hasAttribute('nonce')).to.be.equal(false);
+            expect(instance.el.hasAttribute('id')).to.be.equal(false);
+            expect(instance.el.getAttribute('title')).to.be.equal('kept');
+        });
+
+        it('must accept an attributes function that returns nothing', () => {
+            const instance = css({ root : { color : 'red' } }, { attributes : () => undefined });
+            expect(instance.toString()).to.include(`<style data-fun-uid="${instance.uid}">`);
+        });
+
+        it('must fall back to the attributes of the prototype', () => {
+            let nonce;
+            StyleSheet.prototype.attributes = () => ({ nonce });
+            try {
+                const instance = new StyleSheet({ root : { color : 'red' } });
+                expect(instance.toString()).to.include(`<style data-fun-uid="${instance.uid}">`);
+                nonce = 'abc';
+                expect(instance.toString()).to.include('nonce="abc"');
+                expect(instance.attach().el.getAttribute('nonce')).to.be.equal('abc');
+                expect(css({ root : { color : 'red' } }, { attributes : { id : 'own' } }).toString()).to.not.include('nonce');
+            } finally {
+                delete StyleSheet.prototype.attributes;
+            }
+        });
+
         it('must apply renderers in order, each receiving the previous output', () => {
             const calls = [];
             const instance = new StyleSheet({ root : { color : 'red' } }, {
@@ -621,6 +653,101 @@ describe('cssfun', () => {
             const instance2 = css({ button : { color : 'blue' } });
             const cssString = StyleSheet.toCSS();
             expect(cssString).to.be.equal(`.${instance1.prefix[0]}-${instance1.uid}-1{color:red;}.${instance2.prefix[0]}-${instance2.uid}-1{color:blue;}`);
+        });
+
+        describe('linked stylesheets', () => {
+            const addLink = attributes => {
+                const link = document.createElement('link');
+                Object.keys(attributes).forEach(key => link.setAttribute(key, attributes[key]));
+                document.head.appendChild(link);
+                return link;
+            };
+
+            afterEach(() => {
+                document.querySelectorAll('link').forEach(link => link.remove());
+            });
+
+            it('must list the uids of the registry in the link attributes', () => {
+                const instance1 = new StyleSheet({ root : { color : 'red' } }).attach();
+                const instance2 = new StyleSheet({ root : { color : 'blue' } }).attach();
+                expect(StyleSheet.getLinkAttributes()).to.deep.equal({
+                    'data-fun-uids' : `${instance1.uid} ${instance2.uid}`
+                });
+            });
+
+            it('must return no attributes when the registry is empty', () => {
+                expect(StyleSheet.getLinkAttributes()).to.deep.equal({});
+            });
+
+            it('must list each instance in the attribute of its own prefix', () => {
+                const instance1 = new StyleSheet({ root : { color : 'red' } }).attach();
+                const instance2 = new StyleSheet({ root : { color : 'blue' } }, { prefix : 'other' }).attach();
+                const instance3 = new StyleSheet({ root : { color : 'green' } }).attach();
+                expect(StyleSheet.getLinkAttributes()).to.deep.equal({
+                    'data-fun-uids' : `${instance1.uid} ${instance3.uid}`,
+                    'data-other-uids' : instance2.uid
+                });
+            });
+
+            it('must drop the link attributes whose name is not legal', () => {
+                const instance = new StyleSheet({ root : { color : 'red' } }).attach();
+                // `attach` is not called: its check builds a selector from the prefix.
+                StyleSheet.registry.push(new StyleSheet({ root : { color : 'blue' } }, { prefix : 'x"><script' }));
+                expect(StyleSheet.getLinkAttributes()).to.deep.equal({ 'data-fun-uids' : instance.uid });
+            });
+
+            it('must read the registry of the class it is called on', () => {
+                class SubStyleSheet extends StyleSheet {}
+                SubStyleSheet.prefix = 'sub';
+                SubStyleSheet.registry = [];
+                css({ root : { color : 'red' } });
+                const sub = new SubStyleSheet({ root : { color : 'blue' } }).attach();
+                expect(SubStyleSheet.getLinkAttributes()).to.deep.equal({ 'data-sub-uids' : sub.uid });
+                SubStyleSheet.destroy();
+            });
+
+            it('must not attach an instance listed by a link', () => {
+                const instance = new StyleSheet({ root : { color : 'red' } });
+                addLink({ rel : 'stylesheet', 'data-fun-uids' : `abc ${instance.uid} def` });
+                instance.attach();
+                expect(instance.el).to.be.undefined;
+                expect(document.querySelectorAll('style').length).to.be.equal(0);
+                expect(StyleSheet.registry).to.include(instance);
+            });
+
+            it('must check every link in the page', () => {
+                const instance1 = new StyleSheet({ root : { color : 'red' } });
+                const instance2 = new StyleSheet({ root : { color : 'blue' } });
+                addLink({ 'data-fun-uids' : instance1.uid });
+                addLink({ 'data-fun-uids' : instance2.uid });
+                instance1.attach();
+                instance2.attach();
+                expect(document.querySelectorAll('style').length).to.be.equal(0);
+            });
+
+            it('must attach an instance a link does not list', () => {
+                const instance = new StyleSheet({ root : { color : 'red' } });
+                addLink({ 'data-fun-uids' : `${instance.uid}x x${instance.uid}` });
+                instance.attach();
+                expect(instance.el.parentNode).to.be.equal(document.head);
+            });
+
+            it('must attach an instance listed by a link with another prefix', () => {
+                const instance = new StyleSheet({ root : { color : 'red' } });
+                addLink({ 'data-other-uids' : instance.uid });
+                instance.attach();
+                expect(instance.el.parentNode).to.be.equal(document.head);
+            });
+
+            it('must not attach the instances listed by the link attributes', () => {
+                const styles = { root : { color : 'red' } };
+                const options = { prefix : 'other' };
+                StyleSheet.registry.push(new StyleSheet(styles), new StyleSheet(styles, options));
+                addLink(Object.assign({ rel : 'stylesheet' }, StyleSheet.getLinkAttributes()));
+                css(styles);
+                css(styles, options);
+                expect(document.querySelectorAll('style').length).to.be.equal(0);
+            });
         });
     });
 

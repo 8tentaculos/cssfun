@@ -1,5 +1,5 @@
 node_modules
-dist
-es
-lib
+/dist/
+*.log
+*.tgz
 .DS_Store

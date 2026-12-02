@@ -126,9 +126,10 @@ export interface StyleSheetOptions {
     /**
      * Attributes to be added to the `<style>` element.
      * May be a function returning the attributes object, resolved by `getDecoratedAttributes`
-     * every time the attributes are read.
+     * every time the attributes are read: by `toString` and, in the browser, by `attach` when it
+     * creates the element. Attributes whose value is `undefined` or `null` are left out.
      */
-    attributes?: ResolvableOption<Record<string, string>>;
+    attributes?: ResolvableOption<Record<string, string | null | undefined>>;
     /**
      * Renderer functions or method names, or a function returning such an array.
      * Default: `['parseStyles', 'renderStyles']`. Resolved by `render` on every call and
@@ -200,7 +201,8 @@ declare class StyleSheet<S extends Styles = Styles> {
     /** Render the StyleSheet as a `<style>` element string. Used for server-side rendering. */
     toString(): string;
     /**
-     * Check if the StyleSheet should be added to the DOM.
+     * Check if the StyleSheet should be added to the DOM: by default, in a browser when no
+     * `<style>` tag has its `data-<prefix>-uid` and no `<link>` lists it in `data-<prefix>-uids`.
      * May be overridden by `options.shouldAttachToDOM`.
      */
     shouldAttachToDOM(): boolean;
@@ -219,8 +221,8 @@ declare class StyleSheet<S extends Styles = Styles> {
     static indent: string;
     /**
      * The registry array. `attach` adds an instance to the registry of its own class, and the
-     * static `toString`, `toCSS` and `destroy` read the registry of the class they are called
-     * on. A subclass shares this array unless it declares its own.
+     * static `toString`, `toCSS`, `getLinkAttributes` and `destroy` read the registry of the
+     * class they are called on. A subclass shares this array unless it declares its own.
      */
     static registry: StyleSheet<any>[];
     /** If true, the styles will be formatted with indentation and new lines. */
@@ -244,6 +246,8 @@ declare class StyleSheet<S extends Styles = Styles> {
     /**
      * Render all instances in the registry as a string, including the style tags.
      * Reads the registry of the class it is called on, so it must not be detached from it.
+     * The registry keeps every instance attached so far, so on a server it also holds the
+     * instances of modules that earlier requests imported.
      */
     static toString(this: RegistryOwner): string;
     /**
@@ -251,6 +255,14 @@ declare class StyleSheet<S extends Styles = Styles> {
      * Reads the registry of the class it is called on, so it must not be detached from it.
      */
     static toCSS(this: RegistryOwner): string;
+    /**
+     * Get the attributes that declare the instances in the registry as part of a linked
+     * stylesheet: one `data-<prefix>-uids` per prefix, holding the uids of the instances with
+     * that prefix. Set them on the `<link>` of a stylesheet holding the output of `toCSS`,
+     * called with no `await` in between.
+     * Reads the registry of the class it is called on, so it must not be detached from it.
+     */
+    static getLinkAttributes(this: RegistryOwner): Record<string, string>;
     /**
      * Destroy all instances in the registry and remove them from the DOM.
      * Reads the registry of the class it is called on, so it must not be detached from it.
@@ -278,8 +290,9 @@ interface StyleSheet<S extends Styles = Styles> {
      * option or declared by a subclass. In a subclass, declare a getter: it is read every time
      * the attributes are used, so a per-request value such as a CSP nonce stays fresh. An
      * object, or a function returning one, is also accepted as an option or on the prototype.
+     * Attributes whose value is `undefined` or `null` are left out.
      */
-    attributes?: Resolvable<Record<string, string>>;
+    attributes?: Resolvable<Record<string, string | null | undefined>>;
 
     /**
      * Renderer functions or method names used to process the styles object, or a function

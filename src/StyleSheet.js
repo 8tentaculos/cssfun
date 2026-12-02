@@ -47,8 +47,9 @@ const validAttributeNameRegex = /^[^\s"'>/=\u0000-\u001F\u007F-\u009F]+$/;
 /**
  * Escape a value so it can be interpolated inside a double quoted HTML attribute.
  * Escapes what the HTML serializer escapes in an attribute value, so the result matches
- * what the DOM produces for the same value: the quote, which would end the value, and
- * `&`, so the original text survives parsing.
+ * what the DOM produces for the same value: the quote, which would end the value, `&`, so
+ * the original text survives parsing, and `<` and `>`, so markup re-parsed in another
+ * context can't read the value as a tag.
  * @param {*} value Value to be escaped.
  * @return {string} The escaped value.
  * @private
@@ -56,6 +57,8 @@ const validAttributeNameRegex = /^[^\s"'>/=\u0000-\u001F\u007F-\u009F]+$/;
 const escapeAttributeValue = value => String(value)
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
     .replace(/\u00A0/g, '&nbsp;');
 
 /**
@@ -78,8 +81,8 @@ const styleSheetOptions = ['prefix', 'generateUid', 'generateClassName', 'should
  * 
  * @module
  * @class
- * @param {Object} styles - The styles object. This is an object where keys represent 
- * CSS selectors and values are style objects. An at-rule key may also hold a statement
+ * @param {Object} styles - The styles object. Keys are class names, selectors or at-rules,
+ * and values are style objects holding CSS properties and nested rules. An at-rule key may also hold a statement
  * prelude string, rendered as `@rule prelude;`; an array value emits one statement per
  * element, so a name can repeat (e.g. several `@import` rules) and properties can carry
  * fallback values. The styles object is processed through
@@ -91,7 +94,9 @@ const styleSheetOptions = ['prefix', 'generateUid', 'generateClassName', 'should
  * @param {Function} [options.generateUid] - Custom function to generate the unique identifier.
  * @param {Function} [options.generateClassName] - Custom function to generate unique class names.
  * @param {Object|Function} [options.attributes] - Attributes to be added to the `<style>` element.
- * May be a function returning the attributes object, resolved every time the attributes are read.
+ * May be a function returning the attributes object, resolved every time the attributes are read: by `toString`
+ * and, in the browser, by `attach` when it creates the element. Attributes whose value is `undefined` or `null`
+ * are left out.
  * @param {Array|Function} [options.renderers=['parseStyles', 'renderStyles']] - Array of renderer functions or
  * method names, or a function returning such an array. Resolved by `render` on every call and applied in order,
  * each renderer receiving the previous one's output. Renderers are called with the instance as `this`.
@@ -123,7 +128,7 @@ const styleSheetOptions = ['prefix', 'generateUid', 'generateClassName', 'should
  * options, from the subclass, or from the static `prefix` of the instance's class.
  * @property {Object|Function} [attributes] - Optional attributes to be added to the `<style>` element. May be
  * `undefined`, an object, or a function returning one, resolved by `getDecoratedAttributes` every time the
- * attributes are read.
+ * attributes are read. Attributes whose value is `undefined` or `null` are left out.
  * @property {Array|Function} renderers - Renderer functions or method names used to process the styles object,
  * or a function returning them. Resolved by `render` on every call.
  * @property {HTMLElement} el - Reference to the `<style>` element in the DOM. Created when the instance is attached to the DOM.
@@ -340,12 +345,20 @@ class StyleSheet {
      * Starts from `this.attributes`, which is optional and may be `undefined`, an object, or a
      * function returning one, resolved on every call so per-request values such as a CSP nonce
      * are read fresh.
+     * Attributes whose value is `undefined` or `null` are left out, so a value that may be missing,
+     * such as a nonce outside a request, needs no check.
      * The `data-<prefix>-uid` attribute is always added.
      * @returns {Object} The attributes object.
      * @private
      */
     getDecoratedAttributes() {
-        const attributes = Object.assign({}, getResult(this.attributes, this));
+        const resolved = getResult(this.attributes, this) || {};
+        const attributes = Object.keys(resolved).reduce((acc, key) => {
+            if (typeof resolved[key] !== 'undefined' && resolved[key] !== null) {
+                acc[key] = resolved[key];
+            }
+            return acc;
+        }, {});
         attributes[`data-${this.prefix}-uid`] = this.uid;
         return attributes;
     }
@@ -370,14 +383,17 @@ class StyleSheet {
 
     /**
      * Check if the StyleSheet should be added to the DOM.
-     * By default, it returns true if running in a browser environment and no style element
-     * with the same `data-fun-uid` attribute exists in the DOM.
+     * By default, it returns true if running in a browser environment, no style element
+     * with the same `data-<prefix>-uid` attribute exists in the DOM, and no link element
+     * lists its uid in a `data-<prefix>-uids` attribute (see `StyleSheet.getLinkAttributes`).
      * This prevents duplicate style elements and ensures proper behavior for server-side rendering.
      * May be overridden by `options.shouldAttachToDOM`.
      * @returns {boolean} True if the StyleSheet should be added to the DOM, false otherwise.
      */
     shouldAttachToDOM() {
-        return typeof document !== 'undefined' && !document.querySelector(`style[data-${this.prefix}-uid="${this.uid}"]`);
+        if (typeof document === 'undefined') return false;
+        const { prefix, uid } = this;
+        return !document.querySelector(`style[data-${prefix}-uid="${uid}"], link[data-${prefix}-uids~="${uid}"]`);
     }
 
     /**
@@ -438,6 +454,8 @@ class StyleSheet {
     /**
      * Render all instances in the registry as a string, including the style tags.
      * Reads the registry of the class it is called on, so it must not be detached from it.
+     * The registry keeps every instance attached so far, so on a server it also holds the instances of
+     * modules that earlier requests imported.
      * Can be used to insert style tags in an HTML template for server-side rendering.
      * @returns {string} All instances in the registry as a string.
      * @static
@@ -455,6 +473,27 @@ class StyleSheet {
      */
     static toCSS() {
         return this.registry.map(instance => instance.render()).join('');
+    }
+
+    /**
+     * Get the attributes that declare the instances in the registry as part of a linked stylesheet.
+     * Set them on the `<link>` of a stylesheet holding the output of `toCSS`, and `shouldAttachToDOM`
+     * doesn't attach those instances in the browser.
+     * Each instance is listed by its uid in the `data-<prefix>-uids` attribute of its own prefix, the
+     * one its check looks for, so there is one attribute per prefix, holding uids separated by spaces.
+     * Attribute names that are not legal are dropped, as by `toString`. Values are not escaped.
+     * Reads the registry of the class it is called on, so it must not be detached from it. Call it
+     * together with `toCSS`, with no `await` in between, so both cover the same instances.
+     * @returns {Object} The attributes object.
+     * @static
+     */
+    static getLinkAttributes() {
+        return this.registry.reduce((acc, { prefix, uid }) => {
+            const key = `data-${prefix}-uids`;
+            if (!validAttributeNameRegex.test(key)) return acc;
+            acc[key] = acc[key] ? `${acc[key]} ${uid}` : uid;
+            return acc;
+        }, {});
     }
 
     /**
@@ -538,8 +577,8 @@ StyleSheet.indent = '    ';
 /**
  * @static
  * @property {Array} registry - The registry array. `attach` adds an instance to the registry
- * of its own class, and the static `toString`, `toCSS` and `destroy` read the registry of the
- * class they are called on. A subclass shares this array unless it declares its own.
+ * of its own class, and the static `toString`, `toCSS`, `getLinkAttributes` and `destroy` read
+ * the registry of the class they are called on. A subclass shares this array unless it declares its own.
  */
 StyleSheet.registry = [];
 

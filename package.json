@@ -1,36 +1,63 @@
 {
     "name": "cssfun",
-    "version": "0.3.0",
+    "version": "0.4.0-alpha.1",
     "description": "Near-zero runtime CSS-in-JS library",
     "type": "module",
-    "main": "lib/index.cjs",
-    "module": "es/index.js",
+    "main": "./dist/esm/index.js",
+    "module": "./dist/esm/index.js",
     "types": "types/index.d.ts",
+    "jsdelivr": "dist/cssfun.umd.min.js",
+    "unpkg": "dist/cssfun.umd.min.js",
     "exports": {
         ".": {
             "types": "./types/index.d.ts",
-            "import": "./es/index.js",
-            "require": "./lib/index.cjs",
-            "default": "./es/index.js"
+            "import": "./dist/esm/index.js",
+            "default": "./dist/esm/index.js"
         },
-        "./*": {
-            "types": "./types/*.d.ts",
-            "import": "./es/*.js",
-            "require": "./lib/*.cjs"
+        "./StyleSheet": {
+            "types": "./types/StyleSheet.d.ts",
+            "import": "./dist/esm/StyleSheet.js",
+            "default": "./dist/esm/StyleSheet.js"
         },
-        "./*.js": {
-            "types": "./types/*.d.ts",
-            "import": "./es/*.js",
-            "require": "./lib/*.cjs"
-        }
+        "./StyleSheet.js": {
+            "types": "./types/StyleSheet.d.ts",
+            "import": "./dist/esm/StyleSheet.js",
+            "default": "./dist/esm/StyleSheet.js"
+        },
+        "./css": {
+            "types": "./types/css.d.ts",
+            "import": "./dist/esm/css.js",
+            "default": "./dist/esm/css.js"
+        },
+        "./css.js": {
+            "types": "./types/css.d.ts",
+            "import": "./dist/esm/css.js",
+            "default": "./dist/esm/css.js"
+        },
+        "./createTheme": {
+            "types": "./types/createTheme.d.ts",
+            "import": "./dist/esm/createTheme.js",
+            "default": "./dist/esm/createTheme.js"
+        },
+        "./createTheme.js": {
+            "types": "./types/createTheme.d.ts",
+            "import": "./dist/esm/createTheme.js",
+            "default": "./dist/esm/createTheme.js"
+        },
+        "./package.json": "./package.json"
     },
+    "sideEffects": false,
     "files": [
         "dist",
-        "es",
-        "lib",
+        "skills",
         "src",
         "types"
     ],
+    "tsd": {
+        "compilerOptions": {
+            "module": "nodenext"
+        }
+    },
     "directories": {
         "example": "example",
         "test": "test",
@@ -43,9 +70,9 @@
         "posttest": "npm run lint && npm run test:types",
         "lint": "eslint src test",
         "build": "rollup -c",
-        "clean": "node -e \"const fs=require('fs');['lib','dist','es'].forEach(d=>fs.rmSync(d,{recursive:true,force:true}))\"",
+        "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
         "version": "node scripts/bump-cdn-links.js && node scripts/release-changelog.js",
-        "docs:api": "jsdoc2md --module-index-format none --helper jsdoc2md/helper.cjs --partial jsdoc2md/header.hbs --partial jsdoc2md/sig-link.hbs --partial jsdoc2md/sig-link-html.hbs --partial jsdoc2md/sig-link-parent.hbs --files src/*.js > docs/api.md"
+        "docs:api": "jsdoc2md --global-index-format grouped --module-index-format none --helper jsdoc2md/helper.cjs --partial jsdoc2md/header.hbs --partial jsdoc2md/sig-link.hbs --partial jsdoc2md/sig-link-html.hbs --partial jsdoc2md/sig-link-parent.hbs --files src/*.js > docs/api.md"
     },
     "repository": "github:8tentaculos/cssfun",
     "homepage": "https://cssfun.js.org",
@@ -53,30 +80,37 @@
     "author": "Alberto Masuelli <alberto.masuelli@gmail.com> (https://github.com/8tentaculos)",
     "license": "MIT",
     "keywords": [
-        "style",
-        "sheet",
-        "stylesheet",
-        "styles",
         "css",
         "css-in-js",
-        "components"
+        "styles",
+        "stylesheet",
+        "scoped css",
+        "near-zero runtime",
+        "theme",
+        "dark mode",
+        "css variables",
+        "ssr",
+        "framework-agnostic",
+        "no build",
+        "typescript",
+        "jss"
     ],
     "devDependencies": {
         "@eslint/js": "10.0.1",
         "@rollup/plugin-replace": "6.0.3",
-        "@rollup/plugin-terser": "1.0.0",
-        "chai": "6.2.2",
-        "eslint": "10.4.1",
-        "glob": "13.0.6",
-        "globals": "17.6.0",
+        "@rollup/plugin-terser": "1.0.2",
+        "chai": "6.3.0",
+        "eslint": "10.16.0",
+        "glob": "15.0.0",
+        "globals": "17.15.0",
         "jsdoc-to-markdown": "9.1.3",
-        "jsdom": "29.1.1",
+        "jsdom": "31.0.1",
         "jsdom-global": "3.0.2",
-        "mocha": "11.7.6",
-        "rollup": "4.61.0",
+        "mocha": "12.0.3",
+        "rollup": "4.69.2",
         "tsd": "0.33.0"
     },
     "dependencies": {
-        "csstype": "3.2.3"
+        "csstype": "3.2.4"
     }
 }

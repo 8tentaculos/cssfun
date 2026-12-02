@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: the UMD bundles were renamed.** `dist/cssfun.js` and `dist/cssfun.min.js` are now `dist/cssfun.umd.js` and `dist/cssfun.umd.min.js`. Script tags and AMD loader paths (RequireJS `paths`) that reference them must be updated.
+- **Breaking: the package is ESM-only.** The CommonJS build (`lib/`) is gone. `require('cssfun')` keeps working with the same named exports on Node 20.19+ and 22.12+, which load ES modules synchronously. A public subpath loaded through `require` now returns the module namespace, so `require('cssfun/css')` holds the function at `.default`. Internal deep imports (`cssfun/utils/…`) no longer resolve.
+- **The module tree moved to `dist/esm/`**: the package entry and the public deep imports resolve to one ES module per source file under `dist/esm/`, next to the single-file bundles. `cssfun/StyleSheet`, `cssfun/css` and `cssfun/createTheme` keep working, with or without `.js`. The source maps of `dist/esm/` point to `src/` instead of embedding its code, and the development bundles in `dist/` no longer ship source maps.
+- **Attributes whose value is `undefined` or `null` are left out of the `<style>` element**, which rendered them as `nonce="undefined"`. The `attributes` type accepts both values, so a value that may be missing, such as a CSP nonce outside a request, needs no check.
+
+### Fixed
+
+- **`toString()` escapes `<` and `>` in attribute values**, as `&lt;` and `&gt;`. The HTML serializer now escapes them in attributes, so the `<style>` tags rendered on the server match the ones the DOM produces again.
+- **The default CDN file runs in the browser again**: `https://cdn.jsdelivr.net/npm/cssfun` served the CommonJS entry and `https://unpkg.com/cssfun` the ES module entry, neither of which loads in a browser. The `jsdelivr` and `unpkg` fields now point both to `dist/cssfun.umd.min.js`.
+- **The CSP guide passed a `StyleSheet` subclass to `createTheme`**: `options.createStyleSheet` is called without `new`, so the example threw. It now passes a `css` helper built on the subclass. The guide also set the nonce on the prototype before rendering, which an async render lets a concurrent request overwrite: it now sets it right before `StyleSheet.toString()`, or reads it from the request context.
+
+### Added
+
+- **Linked stylesheets**: the browser no longer attaches a StyleSheet that a `<link>` lists in its `data-<prefix>-uids` attribute, so the output of `StyleSheet.toCSS()` can be served as a file without being attached again as `<style>` tags. `StyleSheet.getLinkAttributes()` returns those attributes for the registered StyleSheets, one per prefix. The SSR guide covers writing the file at build time, serving it from the server, and linking some StyleSheets while rendering others inline.
+- **ES module bundles**: `dist/cssfun.esm.js` (development) and `dist/cssfun.esm.min.js` (production) are single files that run natively in the browser, for example through an import map.
+- **Agent skill**: the reference for AI agents moved from `docs/AGENTS.md` to `skills/cssfun/SKILL.md`, an [Agent Skill](https://agentskills.io) shipped in the package. Install it with `npx skills add 8tentaculos/cssfun` or copy it from `node_modules/cssfun/skills/cssfun`.
+- **Code splitting and CSP in the SSR guide**: what `StyleSheet.toString()` renders when modules load on demand, rendering the same styles for every page, the order of `<style>` tags and `@layer`, and setting a CSP nonce in the browser, which attaches the StyleSheets of modules loaded after the page.
+
 ## [0.3.0] - 2026-10-05
 
 ### Changed

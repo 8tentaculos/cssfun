@@ -35,9 +35,9 @@ const { classes } = css({
 });
 
 const options = [
-    { id : 'theme-system', value : '', label : 'System' },
-    { id : 'theme-light', value : 'light', label : 'Light' },
-    { id : 'theme-dark', value : 'dark', label : 'Dark' }
+    { id : 'theme-system', value : '', label : '💻 System' },
+    { id : 'theme-light', value : 'light', label : '☀️ Light' },
+    { id : 'theme-dark', value : 'dark', label : '🌙 Dark' }
 ];
 
 const ThemeSelector = ({ theme, setTheme }) => {

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Docs: the package description mentions built-in themes.**
+- **Examples: the Rasti example loads Rasti 5.0.1.**
+- **Examples: the theme selector buttons show an emoji** in the Rasti, React and vanilla examples.
+
 ## [0.4.0] - 2026-12-01
 
 ### Changed

@@ -1,6 +1,6 @@
 # CSSFUN server-side rendering
 
-Full guide, including code splitting and Content Security Policy nonces: [ssr.md](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.0/docs/ssr.md).
+Full guide, including code splitting and Content Security Policy nonces: [ssr.md](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.1/docs/ssr.md).
 
 On the server, `css()` and `createTheme()` register each StyleSheet without touching the DOM. `StyleSheet.toString()` renders all of them as `<style>` tags to embed in the page's `<head>`.
 
@@ -143,6 +143,6 @@ A subclass with its own `registry` has its own `toCSS()` and `getLinkAttributes(
 - ❌ Processes that import different modules before taking the CSS: each serves another file under another URL
 
 **Related API:**
-- [`StyleSheet.toString()`](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.0/docs/api.md#stylesheet_tostring) - Renders all registered instances as `<style>` tags
-- [`StyleSheet.toCSS()`](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.0/docs/api.md#stylesheet_tocss) - Renders all registered instances as CSS
-- [`StyleSheet.getLinkAttributes()`](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.0/docs/api.md#stylesheet_getlinkattributes) - Attributes that list the registered instances on a `<link>`
+- [`StyleSheet.toString()`](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.1/docs/api.md#stylesheet_tostring) - Renders all registered instances as `<style>` tags
+- [`StyleSheet.toCSS()`](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.1/docs/api.md#stylesheet_tocss) - Renders all registered instances as CSS
+- [`StyleSheet.getLinkAttributes()`](https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.1/docs/api.md#stylesheet_getlinkattributes) - Attributes that list the registered instances on a `<link>`

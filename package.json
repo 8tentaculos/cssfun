@@ -1,6 +1,6 @@
 {
     "name": "cssfun",
-    "version": "0.4.0",
+    "version": "0.4.1",
     "description": "A near-zero runtime CSS-in-JS library with built-in themes",
     "type": "module",
     "main": "./dist/esm/index.js",

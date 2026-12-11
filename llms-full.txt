@@ -1,0 +1,1607 @@
+# CSSFUN
+
+> A near-zero runtime CSS-in-JS library with built-in themes
+
+<p align="center">
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.1/docs/logo-dark.svg">
+        <img alt="CSSFUN" src="https://cdn.jsdelivr.net/gh/8tentaculos/cssfun@v0.4.1/docs/logo.svg">
+    </picture>
+</p>
+
+<p align="center">
+    <b>Near-zero runtime <a href="https://en.wikipedia.org/wiki/CSS-in-JS" target="_blank">CSS-in-JS</a> library</b>
+</p>
+
+Write modular **CSS** within your **JavaScript** code with built-in **themes** and **SSR** support.
+
+[![CI](https://github.com/8tentaculos/cssfun/actions/workflows/ci.yml/badge.svg)](https://github.com/8tentaculos/cssfun/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/cssfun.svg)](https://www.npmjs.com/package/cssfun)
+[![npm package minimized gzipped size](https://img.shields.io/bundlejs/size/cssfun)](https://unpkg.com/cssfun/dist/cssfun.esm.min.js)
+[![npm downloads](https://img.shields.io/npm/dm/cssfun.svg)](https://www.npmjs.com/package/cssfun)
+[![jsDelivr hits (npm)](https://img.shields.io/jsdelivr/npm/hm/cssfun)](https://www.jsdelivr.com/package/npm/cssfun)
+[![license](https://img.shields.io/npm/l/cssfun.svg)](https://github.com/8tentaculos/cssfun/blob/master/LICENSE)
+
+## Key Features
+
+- **Near-zero runtime**  
+  Styles are generated once, when the module is initialized, rather than during component rendering.
+  Components only read class names, which are plain strings, so rendering carries no styling cost.
+  With a linked CSS file, the browser only computes the class names: no CSS is built or injected.
+
+- **Component-scoped styles**  
+  Styles live in the same file as the component that uses them. Each class gets a unique generated
+  name, so styles never leak between components.
+
+- **Stable class names**  
+  Class names are hashed from the content of the styles, not from a counter or load order. Identical
+  styles produce identical names on the server and in the browser, across hot reloads and repeated
+  calls, so server-rendered markup always matches the client.
+
+- **Server-side rendering (SSR) support**  
+  [`StyleSheet.toString()`](https://cssfun.js.org/docs/ssr.md) renders every stylesheet as `<style>` tags for
+  the server response, or [`StyleSheet.toCSS()`](https://cssfun.js.org/docs/ssr.md#linking-a-stylesheet) writes them to
+  a CSS file the page links. In the browser, stylesheets already in the page, inline or linked, are
+  not injected again.
+
+- **Built-in theme management**  
+  [`createTheme`](https://cssfun.js.org/docs/themes.md) turns light and dark values into [CSS variables](https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties)
+  that follow the user's color scheme, or a fixed one set with `data-color-scheme`. Switching schemes
+  needs no re-render.
+
+- **Framework-agnostic, no build tools**  
+  `classes` maps your style keys to plain class name strings, usable with any UI library or with the
+  DOM directly. Styles are plain JavaScript objects processed at runtime: no compiler, no bundler
+  plugin, no CSS extraction step.
+
+- **TypeScript support**  
+  Ships with type definitions. The `classes` object is typed from your styles, so you get autocomplete
+  for class names and a type error on typos. CSS properties autocomplete via [csstype](https://github.com/frenic/csstype).
+
+## Getting Started
+
+### Installing via npm
+
+```bash
+$ npm install cssfun
+```
+
+```javascript
+import { css } from 'cssfun';
+```
+
+### Using native ES modules
+
+No bundler needed: an import map points `cssfun` to the ES module build, so imports read the same as with npm.
+
+```html
+<script type="importmap">
+    {
+        "imports": {
+            "cssfun": "https://cdn.jsdelivr.net/npm/cssfun/dist/cssfun.esm.min.js"
+        }
+    }
+</script>
+
+<script type="module">
+    import { css } from 'cssfun';
+</script>
+```
+
+The import map can also point to a copy of the file served from your own site, or to `https://esm.run/cssfun`. During development, use `cssfun.esm.js` for readable class names.
+
+### Using the UMD build
+
+For a classic `<script>` tag, the UMD build exposes the `CSSFUN` global object. It also loads as an AMD module, with RequireJS for example.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/cssfun/dist/cssfun.umd.min.js"></script>
+```
+
+```javascript
+const { css } = CSSFUN;
+```
+
+The development build is `cssfun.umd.js`.
+
+### Create your styles
+
+`css()` injects the styles and returns a `StyleSheet` instance. Its `classes` property maps class name selectors to their generated unique class name:
+
+```javascript
+const { classes } = css({
+    button : {
+        backgroundColor : 'blue',
+        color : 'white',
+        padding : '10px',
+        borderRadius : '5px'
+    }
+});
+```
+
+### Apply the styles to your components:
+
+```javascript
+const Button = () => <button className={classes.button}>Click me</button>;
+```
+
+See [Class name generation](https://cssfun.js.org/docs/styles.md#class-name-generation) for how the names are built.
+
+## Documentation
+
+- [Writing styles](https://cssfun.js.org/docs/styles.md) — class name generation and the style syntax: nesting, class references, global styles and at-rules.
+- [Themes](https://cssfun.js.org/docs/themes.md) — creating a theme, color schemes and using its CSS variables.
+- [Server-side rendering](https://cssfun.js.org/docs/ssr.md) — rendering styles on the server, hydration, code splitting and Content Security Policy nonces.
+- [Extending](https://cssfun.js.org/docs/extending.md) — custom renderers, subclassing `StyleSheet` and separate registries.
+- [TypeScript](https://cssfun.js.org/docs/typescript.md) — class name inference, CSS property autocomplete and exported types.
+- [API documentation](https://cssfun.js.org/docs/api.md) — every CSSFUN function, class, method and option.
+- [Agent skill](https://github.com/8tentaculos/cssfun/blob/master/skills/cssfun/SKILL.md) — the API, style syntax, themes and best practices for coding agents. Install it with `npx skills add 8tentaculos/cssfun`, or copy `node_modules/cssfun/skills/cssfun` into your agent's skills folder.
+
+## TypeScript
+
+**CSSFUN** ships with TypeScript declarations out of the box. The types are bundled in the package and resolved automatically. How `classes` is inferred from your styles is in the [TypeScript guide](https://cssfun.js.org/docs/typescript.md).
+
+## Examples
+
+The `example` folder contains various sample projects demonstrating how to use **CSSFUN** in 
+different environments and frameworks. Each example is a standalone project that you can run locally 
+to see **CSSFUN** in action.
+
+### Available Examples
+
+- **[React Example](https://github.com/8tentaculos/cssfun/tree/master/example/react)**: A basic React application demonstrating the use of **CSSFUN** for styling React components. [Try it](https://plnkr.co/plunk/hLIWLlAHGsE2ojO1).
+- **[Rasti Example](https://github.com/8tentaculos/cssfun/tree/master/example/rasti)**: A simple Rasti application illustrating how to apply **CSSFUN** to style Rasti components. [Try it](https://plnkr.co/plunk/ivxPfUB5szwcuncf).
+- **[Vanilla JS Example](https://github.com/8tentaculos/cssfun/tree/master/example/vanilla)**: A straightforward JavaScript example showing how to use **CSSFUN** for styling HTML components. [Try it](https://plnkr.co/plunk/4ypn83Ru5Z6uwZew).
+
+## License
+
+**CSSFUN** is open-source and available under the [MIT License](https://github.com/8tentaculos/cssfun/blob/master/LICENSE).
+
+## Contributing
+
+Contributions are welcome! Share feature ideas or report bugs on our [GitHub Issues page](https://github.com/8tentaculos/cssfun/issues).
+
+# Writing styles
+
+Styles are plain objects. `css()` turns them into CSS and maps each class name selector to a generated class name.
+
+## Class name generation
+
+`css(styles)` returns a [`StyleSheet`](https://cssfun.js.org/docs/api.md#stylesheet) instance. Its `classes` property maps class name selectors to their generated unique class name:
+
+```javascript
+const sheet = css({
+    button : { color : 'red' },
+    link : { color : 'blue' }
+});
+
+sheet.classes;        // { button: "fun-9qkk9s-button", link: "fun-9qkk9s-link" }
+sheet.classes.button; // "fun-9qkk9s-button"
+```
+
+Destructure `classes` to use the generated names as `className`:
+
+```javascript
+const { classes } = css({ button : { color : 'red' } });
+
+const Button = () => <button className={classes.button}>Click me</button>;
+```
+
+Generation happens once, when the instance is created — never during rendering — so there is no per-render overhead.
+
+### Which selectors get a class
+
+Keys matching `/^\w+$/` (letters, digits, underscore) at the top level and inside [at-rule blocks](#at-rules) get a generated class. The same name used in several places shares a single class.
+
+### Stable across environments
+
+Each class name embeds a `uid` hashed from the styles' content, so identical styles always produce identical class names — across server and client, hot reloads, and repeated calls. This is what makes [SSR hydration](https://cssfun.js.org/docs/ssr.md) seamless.
+
+### Name format
+
+The format depends on the build:
+
+| Build | Format | Example |
+| --- | --- | --- |
+| Development | `{prefix}-{uid}-{name}` | `fun-9qkk9s-button` |
+| Production | `{prefix[0]}-{uid}-{index}` | `f-9qkk9s-1` |
+
+In production, the original name is replaced by a 1-based index to keep the output small. The default `prefix` is `fun`, held as a static on the class: set `StyleSheet.prefix` to change it globally, declare it on a subclass to scope it, or pass [`options.prefix`](https://cssfun.js.org/docs/api.md#new-stylesheetstyles-options) for a single stylesheet.
+
+> **Note**: Examples in this documentation use the development format for readability.
+> You can override generation via [`options.generateClassName`](https://cssfun.js.org/docs/api.md#new-stylesheetstyles-options) or by [extending `StyleSheet`](https://cssfun.js.org/docs/api.md#stylesheet__generateclassname).
+
+## Style syntax
+
+The built-in [renderers](https://cssfun.js.org/docs/extending.md#renderers) turn the style object into CSS with these transformations:
+
+### Camelized keys will be transformed to dashed keys
+
+```javascript
+css({
+    root : {
+        backgroundColor : 'black',
+        fontSize : '16px',
+        paddingTop : '10px'
+    }
+}).toString();
+```
+
+##### Renders to:
+
+```html
+<style data-fun-uid="uwitok">
+    .fun-uwitok-root {
+        background-color: black;
+        font-size: 16px;
+        padding-top: 10px;
+    }
+</style>
+```
+
+### Nested selectors will be expanded
+
+- **Use `&` to reference the selector of the parent rule**
+
+    ```javascript
+    css({
+        button : {
+            backgroundColor : 'white',
+            '&:hover' : {
+                backgroundColor : 'black'
+            },
+            '& span' : {
+                color : 'blue'
+            }
+        }
+    }).toString();
+    ```
+
+    ##### Renders to:
+    ```html
+    <style data-fun-uid="1pxyvx7">
+        .fun-1pxyvx7-button {
+            background-color: white;
+        }
+        .fun-1pxyvx7-button:hover {
+            background-color: black;
+        }
+        .fun-1pxyvx7-button span {
+            color: blue;
+        }
+    </style>
+    ```
+
+- **Deep nesting**
+
+    ```javascript
+    css({
+        button : {
+            backgroundColor : 'white',
+            '&:active' : {
+                backgroundColor : 'black',
+                '&:hover' : {
+                    backgroundColor : 'blue'
+                }
+            }
+        }
+    }).toString();
+    ```
+
+    ##### Renders to:
+    ```html
+    <style data-fun-uid="169vukw">
+        .fun-169vukw-button {
+            background-color: white;
+        }
+        .fun-169vukw-button:active {
+            background-color: black;
+        }
+        .fun-169vukw-button:active:hover {
+            background-color: blue;
+        }
+    </style>
+    ```
+
+### Class references will be replaced by the generated class name
+
+ - **Use `$` to reference a local class within the same `StyleSheet` instance**
+
+    ```javascript
+    css({
+        button : {
+            backgroundColor : 'white'
+        },
+        '$button:hover' : {
+                backgroundColor : 'black'
+            },
+        '$button span' : {
+            color : 'blue'
+        }
+    }).toString();
+    ```
+
+    ##### Renders to:
+    ```html
+    <style data-fun-uid="2xfpy0">
+        .fun-2xfpy0-button {
+            background-color: white;
+        }
+        .fun-2xfpy0-button:hover {
+            background-color: black;
+        }
+        .fun-2xfpy0-button span {
+            color: blue;
+        }
+    </style>
+    ```
+ 
+### Global selectors will be rendered as global styles
+
+- **Global block**
+
+    ```javascript
+    css({
+        '@global' : {
+            body : {
+                backgroundColor : 'black'
+            }
+        }
+    }).toString();
+    ```
+
+    ##### Renders to:
+
+    ```html
+    <style data-fun-uid="ml03n3">
+        body {
+            background-color: black;
+        }
+    </style>
+    ```
+
+- **Nested global block**
+
+    ```javascript
+    css({
+        root : {
+            '@global' : {
+                a : {
+                    color : 'black'
+                }
+            }
+        }
+    }).toString();
+    ```
+
+    ##### Renders to:
+    ```html
+    <style data-fun-uid="1eia2eq">
+        .fun-1eia2eq-root a {
+            color: black;
+        }
+    </style>
+    ```
+
+- **Global prefix**
+
+    ```javascript
+    css({
+        '@global body' : {
+            backgroundColor : 'black'
+        }
+    }).toString();
+    ```
+
+    ##### Renders to:
+    ```html
+    <style data-fun-uid="1p1av20">
+        body {
+            background-color: black;
+        }
+    </style>
+    ```
+
+- **Nested global prefix**
+
+    ```javascript
+    css({
+        root : {
+            '@global a' : {
+                color : 'black'
+            }
+        }
+    }).toString();
+    ```
+
+    ##### Renders to:
+    ```html
+    <style data-fun-uid="xvd6jj">
+        .fun-xvd6jj-root a {
+            color: black;
+        }
+    </style>
+    ```
+
+### At-rules
+
+- **Blocks** can declare classes directly — same rule as the top level, so a `@layer` needs no empty top-level
+  declaration. The same name used in several blocks shares one class:
+
+    ```javascript
+    const { classes } = css({
+        '@layer base' : {
+            button : {
+                color : 'black',
+                '&:hover' : {
+                    color : 'blue'
+                }
+            }
+        },
+        '@layer theme' : {
+            button : {
+                color : 'red'
+            }
+        }
+    });
+
+    classes.button; // "fun-11ez4g7-button" — the same class in both layers
+    ```
+
+    ##### Renders to:
+    ```html
+    <style data-fun-uid="11ez4g7">
+        @layer base {
+            .fun-11ez4g7-button {
+                color: black;
+            }
+            .fun-11ez4g7-button:hover {
+                color: blue;
+            }
+        }
+        @layer theme {
+            .fun-11ez4g7-button {
+                color: red;
+            }
+        }
+    </style>
+    ```
+
+- **Statements** (at-rules without a block) are written as the at-rule name with its prelude as the value. The prelude is
+  emitted as it is written:
+
+    ```javascript
+    css({
+        '@import' : 'url("reset.css") layer(base)',
+        '@layer'  : 'base, components, utilities',
+        button    : {
+            color : 'red'
+        }
+    }).toString();
+    ```
+
+    ##### Renders to:
+    ```html
+    <style data-fun-uid="l17gmc">
+        @import url("reset.css") layer(base);
+        @layer base, components, utilities;
+        .fun-l17gmc-button {
+            color: red;
+        }
+    </style>
+    ```
+
+    Object keys are unique, but an array value emits one statement per element, so a name can repeat — for example, several `@import` rules:
+
+    ```javascript
+    css({
+        '@import' : ['url("reset.css")', 'url("theme.css") layer(base)']
+    }).toString();
+    ```
+
+    ##### Renders to:
+    ```html
+    <style data-fun-uid="l17gmc">
+        @import url("reset.css");
+        @import url("theme.css") layer(base);
+    </style>
+    ```
+
+    The same array form applies to properties, providing CSS fallback values (`color : ['#eee', 'var(--bg)']` renders
+    `color: #eee;` followed by `color: var(--bg);`).
+
+# Themes
+
+A theme is a [`StyleSheet`](https://cssfun.js.org/docs/api.md#stylesheet) that provides access to CSS variables 
+for consistent styling across your application. It supports multiple color schemes, 
+including `light`, `dark`, `light dark` (default, adapts to system preferences), and `normal`. 
+Themes allow your components to automatically adapt to changes in the user's system preferences 
+or use a fixed color scheme.
+
+The [`createTheme`](https://cssfun.js.org/docs/api.md#createtheme) function generates a theme StyleSheet instance. 
+It accepts a `themes` object, which defines variables for the specified color schemes, and an 
+`options` object to customize the theme generation.  
+Each key in the `themes` object corresponds to a color scheme (`light`, `dark`, `normal`), 
+and its value is an object of key-value pairs that will be converted into CSS variables.
+
+## Creating a theme
+
+Define styles for `light` and `dark` color schemes using the `createTheme` function.
+
+```javascript
+const theme = createTheme({
+    light : {
+        colorPrimary : 'black',
+        backgroundLevel1 : 'white'
+    },
+    dark : {
+        colorPrimary : 'white',
+        backgroundLevel1 : 'black'
+    }
+});
+```
+
+## Customizing the theme
+
+### Color scheme
+
+The `options.colorScheme` parameter specifies which color scheme(s) to use. Possible values are:
+
+- `light`: Uses the `light` theme only.
+- `dark`: Uses the `dark` theme only.
+- `light dark` (default): Supports both `light` and `dark` themes, adapting to system preferences. You can override the system preference by setting the `data-color-scheme` attribute to `light` or `dark` on a parent element.
+- `normal`: Uses the `normal` theme only.
+
+### CSS variables prefix
+
+The `options.cssVarsPrefix` parameter allows you to customize the prefix for the generated CSS variables. 
+By default, the prefix is `fun`. For example, a key `colorPrimary` in the theme will generate a CSS variable 
+like `--fun-colorPrimary`.
+
+## Applying the theme class
+
+The generated theme includes a `root` class, which exposes all the theme's CSS variables to any element 
+that uses this class and its descendants. You can apply this class to the `body` element to style the 
+entire application, or to the root element of a specific component to apply the theme to just part of your UI.
+
+```javascript
+// Add theme class to the body
+document.body.classList.add(theme.classes.root);
+```
+
+## Using theme variables in styles
+
+The `themes` object is automatically converted into CSS variables. For example:
+
+```javascript
+{ backgroundLevel1 : 'black' }
+```
+
+is converted into the CSS variable `--fun-backgroundLevel1`.  
+
+Nested structures like:
+
+```javascript
+{
+    palette : {
+        common : { 
+            black : '#000'
+        }
+    }
+}
+```
+
+are converted into `--fun-palette-common-black`.  
+
+You can use these variables in your component styles, even before the theme is applied. 
+Your components will automatically update when the theme or system color scheme changes.
+
+```javascript
+const { classes } = css({
+    button : {
+        color : 'var(--fun-colorPrimary)',
+        backgroundColor : 'var(--fun-backgroundLevel1)'
+    },
+});
+
+const Button = ({ label }) => <button className={classes.button}>{label}</button>;
+```
+
+# Server-side rendering
+
+On the server, `css()` and `createTheme()` register each StyleSheet without touching the DOM. 
+`StyleSheet.toString()` renders every registered StyleSheet as a `<style>` tag, ready to embed 
+in the `<head>` of the page.
+
+```javascript
+import express from 'express';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import { StyleSheet, createTheme } from 'cssfun';
+import App from './App.js';
+
+// Create a theme with light and dark modes
+const theme = createTheme({
+    light : {
+        bg : '#fff',
+        color : '#000'
+    },
+    dark : {
+        bg : '#000',
+        color : '#fff'
+    }
+});
+
+const app = express();
+
+app.get('*', (req, res) => {
+    // Render the app
+    const html = renderToString(<App />);
+    // Get generated styles as string
+    const styles = StyleSheet.toString();
+    // Get theme root class
+    const cls = theme.classes.root;
+
+    const template = `
+        <!DOCTYPE html>
+        <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <title>SSR App</title>
+                ${styles}
+            </head>
+            <body class="${cls}">
+                <div id="root">${html}</div>
+                <script src="/bundle.js"></script>
+            </body>
+        </html>
+    `;
+
+    res.send(template);
+});
+```
+
+## Hydration
+
+Class names are hashed from the content of the styles, so the browser generates the same ones as 
+the server. When `css()` runs in the browser, it finds the server-rendered `<style data-fun-uid="…">` 
+tag of its StyleSheet, or a [linked stylesheet](#linking-a-stylesheet) that holds it, and doesn't 
+insert it again. A StyleSheet that isn't in the page is attached as a new `<style>` tag at the end 
+of the `<head>`.
+
+## What `StyleSheet.toString()` renders
+
+A StyleSheet is registered when its `css()` call runs, the first time its module is imported, and 
+stays registered for the life of the process. `StyleSheet.toString()` renders every StyleSheet 
+registered so far, not only the ones the current page uses. When every module is imported before 
+the first request, that is the same set for every page.
+
+## Code splitting
+
+A module loaded on demand with `import()` (a page behind a route, a dialog loaded the first time 
+it opens) runs its `css()` calls when it is first imported:
+
+- **In the browser**, its StyleSheets are attached when the module loads, as new `<style>` tags at 
+  the end of the `<head>`, unless the server already rendered them. They stay in the page after the 
+  UI that used them is gone.
+- **On the server**, they are registered the first time any request imports the module, and from 
+  then on `StyleSheet.toString()` renders them for every page. What a page includes depends on the 
+  modules earlier requests loaded (in a pre-render, on the pages rendered before it). Scoped class 
+  names keep that harmless: a rule for a class the page doesn't use matches nothing.
+
+### Rendering the same styles for every page
+
+To make the output deterministic, import every module the app loads on demand before the server 
+handles its first request. Keep their loaders in one module, so the router and the server share 
+the list:
+
+```javascript
+// lazy.js
+export const loadAbout = () => import('./pages/About.js');
+export const loadSettings = () => import('./dialogs/Settings.js');
+```
+
+```javascript
+// server.js
+import * as loaders from './lazy.js';
+
+// Registers the StyleSheets of every module loaded on demand
+await Promise.all(Object.values(loaders).map((load) => load()));
+
+app.listen(3000);
+```
+
+Every page then embeds the styles of the whole app, as it would without code splitting, while the 
+browser still loads the JavaScript of each module on demand. With [Vite](https://vite.dev), 
+`import.meta.glob('./pages/*.js', { eager : true })` in the server entry imports a whole folder.
+
+Since the browser then finds every StyleSheet in the page, it creates no `<style>` tags of its own, 
+which also lets [a CSP nonce stay on the server](#nonce-on-the-server-only).
+
+### Order between StyleSheets
+
+Rules of the same specificity are resolved by the order of their `<style>` tags. That order follows 
+the import graph: a module's StyleSheets come after those of the modules it imports, on the server 
+and in the browser. A component can therefore override the classes of a component it imports, for 
+example through a class name passed as a prop:
+
+```javascript
+// Header.js imports Button, so its rules come after Button's
+import Button from './Button.js';
+
+const { classes } = css({
+    compactButton : {
+        padding : '0 16px'
+    }
+});
+
+const Header = () => <Button className={classes.compactButton}>Menu</Button>;
+```
+
+Between modules that don't import each other, the order is the order in which they loaded, which 
+code splitting makes vary between pages and between visits. Don't let rules of the same specificity 
+from such modules compete for the same element: raise the specificity of the rule that should win, 
+or use [cascade layers](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer), whose order is 
+set by their declaration instead of by the order of the tags:
+
+```javascript
+// layers.js, imported first by the entry
+css({
+    '@layer' : 'base, components, pages'
+});
+
+// Button.js
+const { classes } = css({
+    '@layer components' : {
+        button : {
+            padding : '0 32px'
+        }
+    }
+});
+
+// pages/Checkout.js, loaded on demand: its layer wins over `components` whatever the load order
+const { classes } = css({
+    '@layer pages' : {
+        payButton : {
+            padding : '0 48px'
+        }
+    }
+});
+```
+
+A layer takes its place in the order where its name first appears, so declare the order in a 
+StyleSheet that comes before any other using the layers. Rules outside any layer win over layered 
+ones, so once you use layers, put the rules of every StyleSheet in one.
+
+### Global styles and themes
+
+Keep `@global` rules and themes in modules the entry imports. The global rules of a module loaded on 
+demand apply to every page once it has loaded, for the rest of the visit in the browser and for 
+every later request on the server, not only to the UI that module renders.
+
+## Content Security Policy (CSP)
+
+With a strict [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) that 
+allows styles by nonce (`style-src 'nonce-…'`), every `<style>` tag needs the nonce of the response: 
+the ones `StyleSheet.toString()` renders on the server and the ones `attach()` creates in the browser. 
+The browser creates a tag for each StyleSheet that isn't already in the page:
+
+- all of them, in an app rendered only in the browser;
+- with server-side rendering, the StyleSheets of modules loaded after the page, unless the server 
+  [renders them all](#rendering-the-same-styles-for-every-page);
+- in development, a StyleSheet whose styles changed in a hot update, since new styles get a new `uid`.
+
+A tag without the nonce is blocked: its rules don't apply, and the browser reports the violation in 
+the console.
+
+Add the nonce through the [`attributes`](https://cssfun.js.org/docs/api.md#new-stylesheetstyles-options) option or member. 
+Instances without their own fall back to `StyleSheet.prototype.attributes`, which is read every time 
+a `<style>` tag is rendered or created, so set it there once for every StyleSheet. 
+`StyleSheet.toString()` then emits `<style nonce="…" data-fun-uid="…">`.
+
+The examples below generate a nonce for each response and send it in the policy:
+
+```javascript
+import crypto from 'node:crypto';
+
+app.use((req, res, next) => {
+    res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
+    // Add your other directives to the policy
+    res.setHeader('Content-Security-Policy', `style-src 'nonce-${res.locals.cspNonce}'`);
+    next();
+});
+```
+
+### On the server
+
+`StyleSheet.prototype` is shared by every request the process handles, and an async render lets other 
+requests run while it waits. Set the nonce right before `StyleSheet.toString()`, with no `await` in 
+between, so no other request can replace it:
+
+```javascript
+app.get('*', async (req, res) => {
+    // Other requests may run while the page renders
+    const html = await render(req.url);
+
+    StyleSheet.prototype.attributes = { nonce : res.locals.cspNonce };
+    const styles = StyleSheet.toString();
+
+    // …embed `styles` in the <head> as in the SSR example above
+});
+```
+
+When you don't call `StyleSheet.toString()` yourself, or it isn't next to the code that knows the 
+nonce, read the nonce from the request context instead. The function form is called every time a 
+tag is rendered, so it can read it from an 
+[`AsyncLocalStorage`](https://nodejs.org/api/async_context.html#class-asynclocalstorage):
+
+```javascript
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { StyleSheet } from 'cssfun';
+
+const requestContext = new AsyncLocalStorage();
+
+// Outside a request the nonce is undefined, and attributes without a value are left out
+StyleSheet.prototype.attributes = () => ({ nonce : requestContext.getStore()?.nonce });
+
+app.use((req, res, next) => requestContext.run({ nonce : res.locals.cspNonce }, next));
+```
+
+### In the browser
+
+Pass the nonce to the page in a `<meta>` tag in the `<head>`. [Vite](https://vite.dev/config/shared-options#html-cspnonce) 
+emits this tag for its `html.cspNonce` option.
+
+```html
+<meta property="csp-nonce" nonce="${res.locals.cspNonce}">
+```
+
+Read it from the `nonce` property. When the policy comes in a header, browsers hide the attribute 
+from scripts, and `getAttribute('nonce')` returns an empty string.
+
+```javascript
+// csp-nonce.js
+import { StyleSheet } from 'cssfun';
+
+const meta = document.querySelector('meta[property="csp-nonce"]');
+StyleSheet.prototype.attributes = { nonce : meta?.nonce };
+```
+
+Import it in the client entry before any module that calls `css()` or `createTheme()`. Modules run 
+in the order they are imported, and those calls attach their StyleSheets as their module runs.
+
+```javascript
+// entry-client.js
+import './csp-nonce.js';
+import App from './App.js';
+```
+
+### Pre-rendered pages
+
+A nonce must be new for every response, so pages rendered at build time can't hold the final one. 
+Render a placeholder instead, in the `<style>` tags and in the `<meta>` tag, and have the host replace 
+it with a fresh value in the HTML and in the policy header of every response, for example from an 
+edge function:
+
+```javascript
+// Build script, before rendering the pages
+StyleSheet.prototype.attributes = { nonce : 'CSP_NONCE' };
+```
+
+### Nonce on the server only
+
+When the server [renders every StyleSheet](#rendering-the-same-styles-for-every-page), the browser 
+finds all of them in the page and creates no tags, so the nonce on the server is enough. That holds 
+only while:
+
+- every module that calls `css()` and is loaded with `import()` is imported on the server, not only 
+  the pages behind routes;
+- no module calls `css()` only in the browser, for example one imported only by the client entry;
+- each StyleSheet has the same styles on the server and in the browser, so its `uid` matches.
+
+When one of these breaks, the browser creates a tag without the nonce and its styles are blocked. 
+Setting the nonce in the browser too keeps the page working. To find the break during development, 
+report every StyleSheet the browser has to create, from a module imported first like `csp-nonce.js`:
+
+```javascript
+// Development only: every StyleSheet should be in the server-rendered page
+const shouldAttachToDOM = StyleSheet.prototype.shouldAttachToDOM;
+
+StyleSheet.prototype.shouldAttachToDOM = function () {
+    const attach = shouldAttachToDOM.call(this);
+    if (attach) {
+        console.warn(`StyleSheet not rendered by the server: ${Object.values(this.classes).join(', ')}`);
+    }
+    return attach;
+};
+```
+
+A hot update of a module's styles is reported too, since its new StyleSheet isn't in the page.
+
+### Scoped alternative: a subclass
+
+To keep the nonce off the shared prototype, for example in a library that ships its own styles 
+alongside the app's, declare it on a subclass and create your StyleSheets through it. Declare 
+`attributes` as a getter, so the nonce is read every time a tag is rendered or created:
+
+```javascript
+import { StyleSheet } from 'cssfun';
+
+class CSPStyleSheet extends StyleSheet {
+    get attributes() {
+        return { nonce : getNonce() };
+    }
+}
+
+export const css = (styles, options) => new CSPStyleSheet(styles, options).attach();
+```
+
+`getNonce` reads the nonce of each environment: the request context on the server, the `<meta>` tag 
+in the browser. Import `css` from this module instead of from `cssfun`, and pass it to 
+[`createTheme`](https://cssfun.js.org/docs/themes.md) as [`options.createStyleSheet`](https://cssfun.js.org/docs/api.md#createtheme), so the theme 
+carries the nonce too:
+
+```javascript
+const theme = createTheme(themes, { createStyleSheet : css });
+```
+
+The subclass shares `StyleSheet.registry`, so `StyleSheet.toString()` still renders its instances.
+
+## Rendering registered styles
+
+`StyleSheet.toString()` renders the registered StyleSheets as `<style>` tags to embed in HTML, and 
+`StyleSheet.toCSS()` renders them as plain CSS, for example to write an external stylesheet. Both 
+render what is registered when they are called: to write a stylesheet for the whole app, first 
+import every module that calls `css()`, including the ones loaded on demand.
+
+```javascript
+// <style> tags, to embed in HTML
+const styles = StyleSheet.toString();
+
+// Plain CSS
+const cssText = StyleSheet.toCSS();
+```
+
+## Linking a stylesheet
+
+Instead of embedding the styles in every page, write them to a CSS file the browser can cache, and 
+link it. `StyleSheet.getLinkAttributes()` returns the attributes that list the registered 
+StyleSheets, `data-fun-uids`. Set them on the `<link>`, and the browser doesn't attach the 
+StyleSheets they list:
+
+```javascript
+StyleSheet.getLinkAttributes();
+// → { 'data-fun-uids' : '4slwei 14cqp70 …' }
+```
+
+Take the CSS, the attribute and the StyleSheets they cover together, with no `await` in between, so 
+all three describe the same registry. Do it once, after importing every module that calls `css()`, 
+as in [rendering the same styles for every page](#rendering-the-same-styles-for-every-page). Derive 
+the file name from the CSS, so a new version gets a new URL:
+
+```javascript
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import { StyleSheet } from 'cssfun';
+
+const linked = StyleSheet.registry.slice();
+const cssText = StyleSheet.toCSS();
+const linkAttributes = StyleSheet.getLinkAttributes();
+
+const hash = crypto.createHash('sha256').update(cssText).digest('hex').slice(0, 16);
+const href = `/assets/styles-${hash}.css`;
+await fs.writeFile(`dist${href}`, cssText);
+```
+
+Render the `<link>` in every page, followed by the StyleSheets registered after the file was written, 
+for example by a module that a page loads on demand. The browser attaches nothing for the linked ones:
+
+```javascript
+const attributesHtml = Object.entries(linkAttributes)
+    .map(([key, value]) => ` ${key}="${value}"`).join('');
+
+const styles = `<link rel="stylesheet" href="${href}"${attributesHtml}>` +
+    StyleSheet.registry.filter((instance) => !linked.includes(instance)).join('');
+```
+
+The link must not list a StyleSheet that its file doesn't hold. If the file is missing or older than 
+the attribute, the StyleSheets it lists stay unstyled, since the browser doesn't attach them. A 
+StyleSheet that the file holds but the link doesn't list is only attached again.
+
+### Serving the file from the server
+
+Without a build step, the server can compute the file when it starts and serve it from a route. 
+Since its URL changes with its content, it can be cached for good:
+
+```javascript
+app.get(href, (req, res) => {
+    res.type('css').set('Cache-Control', 'public, max-age=31536000, immutable').send(cssText);
+});
+```
+
+When several processes serve the app, each one computes its own file, and a request for the CSS can 
+reach a process other than the one that rendered the page. Import the same modules in every process 
+before taking the CSS, so they all compute the same file and the same URL.
+
+### Several files
+
+A subclass that [declares its own registry](https://cssfun.js.org/docs/extending.md) has its own `getLinkAttributes()` and 
+`toCSS()`, so its StyleSheets can go to another file, or stay inline. For example, shared styles 
+linked and the theme of each tenant rendered inline, kept out of the shared file by their own 
+registry:
+
+```javascript
+class ThemeStyleSheet extends StyleSheet {
+    static registry = [];
+}
+
+const createStyleSheet = (styles, options) => new ThemeStyleSheet(styles, options).attach();
+const themes = {
+    acme : createTheme(acmeThemes, { createStyleSheet }),
+    globex : createTheme(globexThemes, { createStyleSheet })
+};
+
+// …in every page, the shared styles linked as above, then the theme of the tenant
+const styles = linkedStyles + themes[tenant].toString();
+```
+
+A StyleSheet with another `prefix` is listed in the attribute of its prefix, `data-<prefix>-uids`, 
+so one link can hold StyleSheets with several prefixes.
+
+### Order
+
+The StyleSheets in the file keep the order of the registry, and those attached in the browser go 
+at the end of the `<head>`, after the `<link>`. When the file and the code don't match, for example 
+during a deployment, the StyleSheets whose styles changed are attached after the linked ones, and 
+their rules may [win over rules](#order-between-stylesheets) that came after them. Cascade layers 
+keep the order whatever the order of the tags.
+
+### CSP
+
+A `<link>` is allowed by its URL, for example by `style-src 'self'` for a file on the same origin. 
+With a policy that allows styles only by nonce, render the nonce of the response on the `<link>` too.
+
+# Extending
+
+`StyleSheet` can be customized through its options, or by subclassing it.
+
+## Renderers
+
+Renderers are functions that transform style objects into CSS strings. They are applied in sequence, with each renderer receiving the output of the previous one.
+
+**CSSFUN** uses two built-in renderers by default:
+1. **`parseStyles`**: Transforms the style object (expands nested selectors, replaces class references, converts camelCase to dashed-case, handles global styles)
+2. **`renderStyles`**: Converts the processed object into a CSS string
+
+The final renderer in the chain outputs the CSS string that gets injected into the DOM.
+
+The transformations `parseStyles` applies are described in [Style syntax](https://cssfun.js.org/docs/styles.md#style-syntax).
+
+**Example flow:**
+```
+Input styles object
+    ↓
+[parseStyles] → Transforms object (expands nested, replaces references, converts camelCase)
+    ↓
+[renderStyles] → Converts object to CSS string
+    ↓
+Output CSS string
+```
+
+### Custom renderers
+
+You can customize the renderers via [`options.renderers`](https://cssfun.js.org/docs/api.md#new-stylesheetstyles-options) (or by setting `renderers` on a [`StyleSheet`](https://cssfun.js.org/docs/api.md#stylesheet) subclass).
+
+Elements in the `renderers` array can be either functions or strings that reference methods of the [`StyleSheet`](https://cssfun.js.org/docs/api.md#stylesheet) instance. Method-name strings are looked up on the instance when the styles are rendered. Every renderer is called with the instance as `this`.
+
+Renderers are applied in array order, each receiving the previous one's output. By default, [`StyleSheet`](https://cssfun.js.org/docs/api.md#stylesheet) instances use `[this.parseStyles, this.renderStyles]`: `parseStyles` runs first (transforms the object), then `renderStyles` (converts it to the CSS string).
+
+`renderers` may also be given as a function that returns the array, resolved by `render` on every call.
+
+## Subclassing & dynamic values
+
+Declare `prefix`, `attributes` and `renderers` as **getters** on a subclass. A getter lives on the prototype, so it is in place before the constructor runs, and TypeScript accepts it.
+
+```javascript
+class ScopedStyleSheet extends StyleSheet {
+    static prefix = 'app';
+
+    get attributes() {
+        return { 'data-scope' : 'app' };
+    }
+}
+```
+
+`prefix` is a plain string. Its default lives in the static `prefix` of the class; `options.prefix` overrides it per instance. For a prefix that depends on runtime state, the getter is read while the instance is created:
+
+```javascript
+class TenantStyleSheet extends StyleSheet {
+    get prefix() {
+        return resolveTenant();
+    }
+}
+```
+
+`attributes` and `renderers` are also accepted as a value or as a **function** returning the value, both as options and as members. Both are resolved every time they are read — `attributes` on each render, `renderers` on each `render()` call.
+
+In plain JavaScript a method is equivalent to the function form — `attributes() { return { … }; }` — because a function-valued member is called when it is resolved. TypeScript rejects a method that overrides a declared property, so a subclass written in TypeScript uses a getter.
+
+Matching options still take precedence over a getter (or over a value set in `preinitialize`): they are defined as own properties on the instance, which shadows the accessor.
+
+The constructor reads `prefix` to generate the `uid` and the class names, so an instance class field does not work for it — fields are assigned after `super()` returns. A field on `attributes` or `renderers` also replaces a matching option rather than being overridden by it. Use a getter when the option should be able to override.
+
+For subclasses, the `preinitialize` method runs at the very start of the constructor — before the options are applied and before the class names are generated. It is the only place where `options` can be read that early, so use it to derive instance properties from custom options.
+
+Instances are added to the `registry` of their own class, and the static `toString`, `toCSS`, `getLinkAttributes` and `destroy` read the registry of the class they are called on. A subclass shares `StyleSheet.registry` by default; declare its own to keep its stylesheets apart, for example to render them separately on the server, or to [link](https://cssfun.js.org/docs/ssr.md#linking-a-stylesheet) one set and render the other inline:
+
+```javascript
+class WidgetStyleSheet extends StyleSheet {
+    static prefix = 'widget';
+    static registry = [];
+}
+
+WidgetStyleSheet.toString(); // only the widget stylesheets
+StyleSheet.toString();       // everything else
+```
+
+See [Content Security Policy (CSP)](https://cssfun.js.org/docs/ssr.md#content-security-policy-csp) for a real-world example.
+
+# TypeScript
+
+**CSSFUN** ships with TypeScript declarations out of the box. The types are bundled in the package and resolved automatically.
+
+> Requires **TypeScript 4.1+** (the `classes` inference relies on key remapping and template literal types).
+
+## Class name inference
+
+The `css()` function and `StyleSheet` constructor are generic over the styles object. The generated `classes` map is inferred from the keys you pass in, so typos and missing keys are caught at compile time:
+
+```ts
+import { css } from 'cssfun';
+
+const sheet = css({
+    link : { color : 'blue' },
+    button : { padding : 10 }
+});
+
+sheet.classes.link;   // string
+sheet.classes.button; // string
+sheet.classes.typo;   // ❌ Property 'typo' does not exist
+```
+
+The type mirrors the runtime: keys matching `/^\w+$/` at the top level and inside [at-rule blocks](https://cssfun.js.org/docs/styles.md#at-rules).
+
+```ts
+const sheet = css({
+    '@layer base' : { button : { color : 'red' } },
+    '@layer theme' : { button : { color : 'blue' } },
+    '@layer' : 'base, theme'
+});
+
+sheet.classes.button; // string — one class shared by both layers
+```
+
+> **Note**: inside a block, a class named after a CSS property (`content`, `page`, `grid`, `flex`, …) doesn't type-check,
+> since the block's value type declares those keys as CSS properties. Declare that class at the top level and reference
+> it from the block with `$name`.
+
+## CSS property autocomplete
+
+Style rules use [`csstype`](https://github.com/frenic/csstype) under the hood, so you get autocomplete on standard CSS properties, with `null`/`undefined` accepted (and filtered at runtime). Note that values are intentionally permissive (any `string` is accepted) so that `var(...)`, custom values and arbitrary nested selectors keep working — so this is autocomplete, not strict validation:
+
+```ts
+css({
+    card : {
+        color : 'red',
+        backgroundColor : null, // ok — filtered at runtime
+        margin : undefined,     // ok
+        padding : 10,           // numbers accepted for length props
+    },
+    root : {
+        color : 'black',
+        '&:hover' : { color : 'blue' },
+        '& span' : { fontSize : 14 },
+    },
+    '@global' : { body : { margin : 0 } },
+    '@keyframes wave' : {
+        '0%, 100%' : { transform : 'rotate(10deg)' },
+        '50%'      : { transform : 'rotate(-10deg)' },
+    },
+});
+```
+
+## Exported types
+
+The following types are exported from the package root for use in your own code:
+
+```ts
+import type {
+    CSSValue,
+    CSSProperties,
+    StyleRule,
+    Styles,
+    StyleSheetOptions,
+    RendererFn,
+    Resolvable,
+    ResolvableOption,
+    ThemeDefinition,
+    ThemeVars,
+    CreateThemeOptions
+} from 'cssfun';
+```
+
+# API
+
+## Classes
+
+* [StyleSheet](#stylesheet)
+    * [new StyleSheet(styles, [options])](#new_stylesheet_new)
+    * _instance_
+        * [.preinitialize(styles, [options])](#stylesheet__preinitialize) ⇒ <code>void</code>
+        * [.generateUid()](#stylesheet__generateuid) ⇒ <code>string</code>
+        * [.generateClassName(className, index)](#stylesheet__generateclassname) ⇒ <code>string</code>
+        * [.render()](#stylesheet__render) ⇒ <code>string</code>
+        * [.toString()](#stylesheet__tostring) ⇒ <code>string</code>
+        * [.shouldAttachToDOM()](#stylesheet__shouldattachtodom) ⇒ <code>boolean</code>
+        * [.attach()](#stylesheet__attach) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+        * [.destroy()](#stylesheet__destroy) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+    * _static_
+        * [.prefix](#stylesheet_prefix)
+        * [.indent](#stylesheet_indent)
+        * [.registry](#stylesheet_registry)
+        * [.debug](#stylesheet_debug)
+        * [.toString()](#stylesheet_tostring) ⇒ <code>string</code>
+        * [.toCSS()](#stylesheet_tocss) ⇒ <code>string</code>
+        * [.getLinkAttributes()](#stylesheet_getlinkattributes) ⇒ <code>Object</code>
+        * [.destroy()](#stylesheet_destroy)
+
+## Functions
+
+* [createTheme(themes, [options])](#createtheme) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+* [css(styles, [options])](#css) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+
+<a name="stylesheet" id="stylesheet" class="anchor"></a>
+## StyleSheet
+**Kind**: global class  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| classes | <code>Object</code> | Map of class name selectors to their generated unique class name. |
+| styles | <code>Object</code> | The original styles object provided to the instance. |
+| uid | <code>string</code> | Unique identifier for the StyleSheet instance, generated using `this.generateUid`. |
+| prefix | <code>string</code> | Prefix for generating unique identifiers and data attributes. Taken from the options, from the subclass, or from the static `prefix` of the instance's class. |
+| [attributes] | <code>Object</code> \| <code>function</code> | Optional attributes to be added to the `<style>` element. May be `undefined`, an object, or a function returning one, resolved by `getDecoratedAttributes` every time the attributes are read. Attributes whose value is `undefined` or `null` are left out. |
+| renderers | <code>Array</code> \| <code>function</code> | Renderer functions or method names used to process the styles object, or a function returning them. Resolved by `render` on every call. |
+| el | <code>HTMLElement</code> | Reference to the `<style>` element in the DOM. Created when the instance is attached to the DOM. |
+
+
+* [StyleSheet](#stylesheet)
+    * [new StyleSheet(styles, [options])](#new_stylesheet_new)
+    * _instance_
+        * [.preinitialize(styles, [options])](#stylesheet__preinitialize) ⇒ <code>void</code>
+        * [.generateUid()](#stylesheet__generateuid) ⇒ <code>string</code>
+        * [.generateClassName(className, index)](#stylesheet__generateclassname) ⇒ <code>string</code>
+        * [.render()](#stylesheet__render) ⇒ <code>string</code>
+        * [.toString()](#stylesheet__tostring) ⇒ <code>string</code>
+        * [.shouldAttachToDOM()](#stylesheet__shouldattachtodom) ⇒ <code>boolean</code>
+        * [.attach()](#stylesheet__attach) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+        * [.destroy()](#stylesheet__destroy) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+    * _static_
+        * [.prefix](#stylesheet_prefix)
+        * [.indent](#stylesheet_indent)
+        * [.registry](#stylesheet_registry)
+        * [.debug](#stylesheet_debug)
+        * [.toString()](#stylesheet_tostring) ⇒ <code>string</code>
+        * [.toCSS()](#stylesheet_tocss) ⇒ <code>string</code>
+        * [.getLinkAttributes()](#stylesheet_getlinkattributes) ⇒ <code>Object</code>
+        * [.destroy()](#stylesheet_destroy)
+
+<a name="new_stylesheet_new" id="new_stylesheet_new" class="anchor"></a>
+### new StyleSheet(styles, [options])
+The StyleSheet class is responsible for creating and managing a CSS stylesheet.
+It takes a styles object and an optional options object as input, processes the styles, 
+and generates a CSS stylesheet that can be attached to the DOM, destroyed, or 
+rendered as a string for server-side rendering.
+
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| styles | <code>Object</code> |  | The styles object. Keys are class names, selectors or at-rules, and values are style objects holding CSS properties and nested rules. An at-rule key may also hold a statement prelude string, rendered as `@rule prelude;`; an array value emits one statement per element, so a name can repeat (e.g. several `@import` rules) and properties can carry fallback values. The styles object is processed through the renderers to generate the final CSS string. It is stored in the instance as `this.styles`. |
+| [options] | <code>Object</code> | <code>{}</code> | Configuration options. The following options are assigned to the instance (`this`): `prefix`, `generateUid`, `generateClassName`, `shouldAttachToDOM`, `attributes`, `renderers`. |
+| [options.prefix] | <code>string</code> |  | Prefix for generating unique identifiers and data attributes. Defaults to the static `prefix` of the instance's class. |
+| [options.generateUid] | <code>function</code> |  | Custom function to generate the unique identifier. |
+| [options.generateClassName] | <code>function</code> |  | Custom function to generate unique class names. |
+| [options.attributes] | <code>Object</code> \| <code>function</code> |  | Attributes to be added to the `<style>` element. May be a function returning the attributes object, resolved every time the attributes are read: by `toString` and, in the browser, by `attach` when it creates the element. Attributes whose value is `undefined` or `null` are left out. |
+| [options.renderers] | <code>Array</code> \| <code>function</code> | <code>[&#x27;parseStyles&#x27;, &#x27;renderStyles&#x27;]</code> | Array of renderer functions or method names, or a function returning such an array. Resolved by `render` on every call and applied in order, each renderer receiving the previous one's output. Renderers are called with the instance as `this`. |
+| [options.shouldAttachToDOM] | <code>function</code> |  | Custom function to determine whether the StyleSheet should be added to the DOM. |
+
+**Example**  
+```js
+// Create a new StyleSheet instance with a styles object.
+const instance = new StyleSheet({
+    root: {
+        color: 'black'
+    }
+});
+
+// Attach the StyleSheet instance to the DOM.
+instance.attach();
+
+// Retrieve the generated classes object from the instance.
+const { classes } = instance;
+
+// Use the generated class name in your component.
+function Header() {
+    return <h1 className={classes.root}>Hello World</h1>;
+}
+```
+<a name="stylesheet__preinitialize" id="stylesheet__preinitialize" class="anchor"></a>
+### styleSheet.preinitialize(styles, [options]) ⇒ <code>void</code>
+Hook run at the very start of the constructor, before `styles` and `options` are applied
+and before `prefix`, `uid` and `classes` are computed. Does nothing by default. Override it
+in a subclass to define instance properties, which is the only place `options` can be read
+before the class names are generated. Values set here are still overridden by the matching
+options.
+
+**Kind**: instance method of [<code>StyleSheet</code>](#StyleSheet)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| styles | <code>Object</code> | The styles object passed to the constructor. |
+| [options] | <code>Object</code> | The options object passed to the constructor (may be `undefined`). |
+
+<a name="stylesheet__generateuid" id="stylesheet__generateuid" class="anchor"></a>
+### styleSheet.generateUid() ⇒ <code>string</code>
+Generate a stable unique identifier.
+May be overridden by `options.generateUid`.
+
+**Kind**: instance method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: <code>string</code> - The unique identifier.  
+<a name="stylesheet__generateclassname" id="stylesheet__generateclassname" class="anchor"></a>
+### styleSheet.generateClassName(className, index) ⇒ <code>string</code>
+Generate a unique class name.
+Transform local selectors that are classes to unique class names
+to be used as class names in the styles object.
+May be overridden by `options.generateClassName` or by extending the class.
+
+**Kind**: instance method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: <code>string</code> - The unique class name.  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| className | <code>string</code> | The class name. |
+| index | <code>number</code> | The index of the class name. |
+
+<a name="stylesheet__render" id="stylesheet__render" class="anchor"></a>
+### styleSheet.render() ⇒ <code>string</code>
+Apply the renderers to the styles object.
+`this.renderers` is resolved on every call, so the function form is evaluated and
+method-name strings are looked up on the instance at render time. Renderers are applied
+in order, starting from `this.styles`, with each renderer receiving the previous one's
+output and called with the instance as `this`.
+It will return a string ready to be added to the style element.
+
+**Kind**: instance method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: <code>string</code> - The styles object as a string.  
+<a name="stylesheet__tostring" id="stylesheet__tostring" class="anchor"></a>
+### styleSheet.toString() ⇒ <code>string</code>
+Render the StyleSheet as a style element string.
+Used for server-side rendering.
+The result is markup, so it is escaped to stay a single well formed `<style>` element:
+attribute values are HTML escaped, attribute names that are not legal are dropped, and
+a `</style` sequence in the CSS is escaped as `\3c /style`. The DOM API used by `attach`
+applies the equivalent rules on its own.
+
+**Kind**: instance method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: <code>string</code> - The instance as a string.  
+<a name="stylesheet__shouldattachtodom" id="stylesheet__shouldattachtodom" class="anchor"></a>
+### styleSheet.shouldAttachToDOM() ⇒ <code>boolean</code>
+Check if the StyleSheet should be added to the DOM.
+By default, it returns true if running in a browser environment, no style element
+with the same `data-<prefix>-uid` attribute exists in the DOM, and no link element
+lists its uid in a `data-<prefix>-uids` attribute (see `StyleSheet.getLinkAttributes`).
+This prevents duplicate style elements and ensures proper behavior for server-side rendering.
+May be overridden by `options.shouldAttachToDOM`.
+
+**Kind**: instance method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: <code>boolean</code> - True if the StyleSheet should be added to the DOM, false otherwise.  
+<a name="stylesheet__attach" id="stylesheet__attach" class="anchor"></a>
+### styleSheet.attach() ⇒ [<code>StyleSheet</code>](#StyleSheet)
+Add the instance to the registry of its class and if we are in the browser,
+attach it to the DOM.
+
+**Kind**: instance method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: [<code>StyleSheet</code>](#StyleSheet) - The instance.  
+<a name="stylesheet__destroy" id="stylesheet__destroy" class="anchor"></a>
+### styleSheet.destroy() ⇒ [<code>StyleSheet</code>](#StyleSheet)
+Destroy the instance and remove it from the registry of its class and
+from the DOM, if it's present.
+
+**Kind**: instance method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: [<code>StyleSheet</code>](#StyleSheet) - The instance.  
+<a name="stylesheet_prefix" id="stylesheet_prefix" class="anchor"></a>
+### StyleSheet.prefix
+**Kind**: static property of [<code>StyleSheet</code>](#StyleSheet)  
+**Default**: <code>fun</code>  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| prefix | <code>string</code> | The class prefix. Used to generate unique class names and data attributes. An instance falls back to the static of its own class, so a subclass may declare its own; `options.prefix` overrides it per instance. |
+
+<a name="stylesheet_indent" id="stylesheet_indent" class="anchor"></a>
+### StyleSheet.indent
+**Kind**: static property of [<code>StyleSheet</code>](#StyleSheet)  
+**Default**: <code>&#x27;    &#x27;</code>  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| indent | <code>string</code> | The indent string. Used to format text when debug is enabled. |
+
+<a name="stylesheet_registry" id="stylesheet_registry" class="anchor"></a>
+### StyleSheet.registry
+**Kind**: static property of [<code>StyleSheet</code>](#StyleSheet)  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| registry | <code>Array</code> | The registry array. `attach` adds an instance to the registry of its own class, and the static `toString`, `toCSS`, `getLinkAttributes` and `destroy` read the registry of the class they are called on. A subclass shares this array unless it declares its own. |
+
+<a name="stylesheet_debug" id="stylesheet_debug" class="anchor"></a>
+### StyleSheet.debug
+**Kind**: static property of [<code>StyleSheet</code>](#StyleSheet)  
+**Default**: <code>__DEV__</code>  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| debug | <code>boolean</code> | The debug flag. If true, the styles will be formatted with indentation and new lines. |
+
+<a name="stylesheet_tostring" id="stylesheet_tostring" class="anchor"></a>
+### StyleSheet.toString() ⇒ <code>string</code>
+Render all instances in the registry as a string, including the style tags.
+Reads the registry of the class it is called on, so it must not be detached from it.
+The registry keeps every instance attached so far, so on a server it also holds the instances of
+modules that earlier requests imported.
+Can be used to insert style tags in an HTML template for server-side rendering.
+
+**Kind**: static method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: <code>string</code> - All instances in the registry as a string.  
+<a name="stylesheet_tocss" id="stylesheet_tocss" class="anchor"></a>
+### StyleSheet.toCSS() ⇒ <code>string</code>
+Render all instances in the registry as CSS string.
+Reads the registry of the class it is called on, so it must not be detached from it.
+Can be used to generate an external CSS file.
+
+**Kind**: static method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: <code>string</code> - All instances in the registry rendered as CSS string.  
+<a name="stylesheet_getlinkattributes" id="stylesheet_getlinkattributes" class="anchor"></a>
+### StyleSheet.getLinkAttributes() ⇒ <code>Object</code>
+Get the attributes that declare the instances in the registry as part of a linked stylesheet.
+Set them on the `<link>` of a stylesheet holding the output of `toCSS`, and `shouldAttachToDOM`
+doesn't attach those instances in the browser.
+Each instance is listed by its uid in the `data-<prefix>-uids` attribute of its own prefix, the
+one its check looks for, so there is one attribute per prefix, holding uids separated by spaces.
+Attribute names that are not legal are dropped, as by `toString`. Values are not escaped.
+Reads the registry of the class it is called on, so it must not be detached from it. Call it
+together with `toCSS`, with no `await` in between, so both cover the same instances.
+
+**Kind**: static method of [<code>StyleSheet</code>](#StyleSheet)  
+**Returns**: <code>Object</code> - The attributes object.  
+<a name="stylesheet_destroy" id="stylesheet_destroy" class="anchor"></a>
+### StyleSheet.destroy()
+Destroy all instances in the registry and remove them from
+it and from the DOM.
+Reads the registry of the class it is called on, so it must not be detached from it.
+
+**Kind**: static method of [<code>StyleSheet</code>](#StyleSheet)  
+<a name="createtheme" id="createtheme" class="anchor"></a>
+## createTheme(themes, [options]) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+The `createTheme` function generates a theme StyleSheet instance with CSS variables 
+based on the provided themes and options. It supports multiple color schemes, 
+including `light`, `dark`, `light dark`, and `normal`. 
+
+The `themes` object defines the styles for these color schemes. Each key in the object 
+corresponds to a color scheme (`light`, `dark`, `normal`), and its value is an object 
+containing key-value pairs that will be converted into CSS variables. Nested keys are 
+concatenated with `-` to form the variable name. For example, `{ light : { colors : { primary : 'blue' } } }` 
+generates `--fun-colors-primary : blue`.
+
+**Kind**: global function  
+**Returns**: [<code>StyleSheet</code>](#StyleSheet) - The theme StyleSheet instance. Use `classes.root` to get the theme class name. 
+Apply this class to the element you want to theme. The CSS variables will be available for all 
+its descendants.  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| themes | <code>Object</code> | An object defining styles for color schemes (`light`, `dark`, `normal`).  Each key corresponds to a color scheme, and its value is an object of key-value pairs converted  to CSS variables. Nested keys are concatenated with `-` to form variable names. |
+| [options] | <code>Object</code> | An optional object to customize the theme generation. It includes options  for selecting color schemes, customizing CSS variable prefixes, and controlling StyleSheet creation. |
+| [options.colorScheme] | <code>String</code> | Specifies the color scheme(s) to use. Possible values are:  `light` (uses the `light` theme only), `dark` (uses the `dark` theme only), `light dark` (default,  supports both `light` and `dark` themes, adapting to system preferences; can override system  preference with `data-color-scheme` set to `light` or `dark`), and `normal` (uses the `normal` theme only). |
+| [options.cssVarsPrefix] | <code>String</code> \| <code>null</code> | Prefix for the generated CSS variables. Defaults to `StyleSheet.prefix`. Pass `null` or `''` to generate variables without a prefix (e.g. `--color` instead of `--fun-color`). |
+| [options.createStyleSheet] | <code>function</code> | A function used to create a new StyleSheet instance.  By default, it uses the `css` function. |
+| [options.styleSheetOptions] | <code>Object</code> | Options to pass when creating the StyleSheet instance. |
+
+**Example**  
+```js
+// Create a theme with light and dark color schemes and apply it to the entire page.
+const theme = createTheme({
+    light : {
+        colorPrimary : 'black',
+        backgroundLevel1 : 'white'
+    },
+    dark : {
+        colorPrimary : 'white',
+        backgroundLevel1 : 'black'
+    }
+});
+
+// Add the `root` class (the theme class) to the body element.
+// This will apply the theme to the entire page.
+document.body.classList.add(theme.classes.root);
+
+// Add some styles using the theme CSS variables.
+const { classes } = css({
+    button : {
+        color : 'var(--fun-colorPrimary)', // Use the CSS variable generated from the theme.
+        backgroundColor : 'var(--fun-backgroundLevel1)'
+    }
+});
+
+// Add the `button` class to a button component.
+// The button will use the CSS variables defined in the theme for its styles.
+// Once the theme is applied, the button will automatically update its styles.
+// If the system color scheme changes (e.g., from light to dark), the button will 
+// dynamically update to reflect the new theme without requiring additional code.
+const Button = ({ label }) => <button className={classes.button}>{label}</button>;
+```
+<a name="css" id="css" class="anchor"></a>
+## css(styles, [options]) ⇒ [<code>StyleSheet</code>](#StyleSheet)
+Creates and attaches a new StyleSheet instance to the DOM.
+
+**Kind**: global function  
+**Returns**: [<code>StyleSheet</code>](#StyleSheet) - The created and attached StyleSheet instance. Its `classes` property maps
+class name selectors to their generated unique class name.  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| styles | <code>Object</code> | An object containing CSS rules. Keys are class names, selectors or at-rules, and values are style objects holding CSS properties and nested rules. An at-rule key may also hold a statement prelude string, rendered as `@rule prelude;`; an array value emits one statement per element, so a name can repeat (e.g. several `@import` rules) and properties can carry fallback values. |
+| [options] | <code>Object</code> | Optional configuration for the StyleSheet instance. Includes options like `prefix`, `renderers`, and more. |
+
+**Example**  
+```js
+// Create styles for a link component.
+const { classes } = css({
+    link : {
+        color : 'blue',
+        '&:hover' : {
+            textDecoration : 'underline'
+        }
+    }
+});
+
+// Use the generated `link` class in a component.
+const Link = ({ label, href }) => <a className={classes.link} href={href}>{label}</a>;
+```
+**Example**  
+```js
+// Declare the layer order and define the classes inside layer blocks.
+const { classes } = css({
+    '@layer' : 'base, theme',
+    '@layer base' : {
+        button : {
+            color : 'black'
+        }
+    },
+    '@layer theme' : {
+        button : {
+            color : 'blue'
+        }
+    }
+});
+
+// Both blocks share the same generated `button` class.
+const Button = ({ label }) => <button className={classes.button}>{label}</button>;
+```
+

@@ -1,5 +1,6 @@
 import isObject from './utils/isObject.js';
-import __DEV__ from './utils/dev.js';
+
+const __DEV__ = true;
 
 /**
  * Convert a camelized string to a dashed string.

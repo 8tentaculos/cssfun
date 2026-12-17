@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Examples: the Rasti example loads Rasti 5.1.0.**
+
 ### Fixed
 
 - **Production bundles built with esbuild no longer carry the development code**, such as the code that formats readable class names and CSS: esbuild kept it in them, never run but still shipped, because the development mode came from a constant shared between modules, which it does not follow. Vite, webpack and Rollup were not affected.
